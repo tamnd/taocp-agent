@@ -18,6 +18,9 @@ var Version = "dev"
 // errUsage is a usage error. main exits with code 2.
 var errUsage = errors.New("usage error")
 
+// errLater is a subcommand that is not written yet. main exits with code 3.
+var errLater = errors.New("not written yet")
+
 // command is one subcommand of taocp.
 type command struct {
 	name      string
@@ -30,7 +33,7 @@ type command struct {
 func commands() []command {
 	return []command{
 		{name: "version", summary: "print the version of taocp", run: runVersion},
-		{name: "book", summary: "index the private book and write the nodes of the map, with no book text", milestone: "S0"},
+		{name: "book", summary: "index the private book and write the nodes of the map, with no book text", run: runBook},
 		{name: "check", summary: "check the map: tags, references, uses, kinds and fields", run: runCheck},
 		{name: "index", summary: "check the record of the Lean build and copy it to records/lean.json", run: runIndex},
 		{name: "status", summary: "print the status of each node, from the record of the Lean build", run: runStatus},
@@ -72,6 +75,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		switch {
 		case err == nil, errors.Is(err, flag.ErrHelp):
 			return 0
+		case errors.Is(err, errLater):
+			fmt.Fprintf(stderr, "taocp %s: %v\n", c.name, err)
+			return 3
 		case errors.Is(err, errUsage):
 			fmt.Fprintf(stderr, "taocp %s: %v\n", c.name, err)
 			return 2

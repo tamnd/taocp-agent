@@ -26,7 +26,10 @@ taocp index -lean lean.json    # copy the record of the Lean build to records/le
 taocp site build -out public   # build the site, then check it
 taocp site serve -dir public   # serve the built site on 127.0.0.1:8080
 taocp guard check -data guard/shingles.bin docs   # look for book text, with the key in TAOCP_GUARD_KEY
+taocp book index -book ../taocp-book   # write the nodes of the exercises and of the items of Section 1.2
 ```
+
+`taocp book index` runs only on the machine of the owner, with a clone of the private `tamnd/taocp-book`. It writes one node per exercise of Volumes 1 to 4B, and one node per numbered equation, algorithm and theorem of the sections of `-text` (Section 1.2 by default). A node has a reference, a kind, a title in the words of the project, the volume, the section, the number, the rating, the pages and the uses edges that the indexer finds by pattern. It has no text of the book. A new node gets the tag `TA` and 8 characters from the SHA-256 of its reference. A node that is in the map keeps its tag and the fields that a person wrote. The indexer fixes the corpus defects of spec 07.1 and prints each one with the path of its file. A second run with no change in the book writes nothing.
 
 The status of a node is computed from `records/lean.json` and `records/fidelity.json`. Nobody writes it by hand.
 

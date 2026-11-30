@@ -27,9 +27,14 @@ taocp site build -out public   # build the site, then check it
 taocp site serve -dir public   # serve the built site on 127.0.0.1:8080
 taocp guard check -data guard/shingles.bin docs   # look for book text, with the key in TAOCP_GUARD_KEY
 taocp book index -book ../taocp-book   # write the nodes of the exercises and of the items of Sections 1.1 and 1.2
+taocp classify propose -section 1.2    # propose a kind for each exercise of Section 1.2 that has none
+taocp classify list -section 1.2       # the proposals that wait for a person
+taocp classify accept 1.2.6-42 K3 -by <name>   # a person accepts a kind
 ```
 
 `taocp book index` runs only on the machine of the owner, with a clone of the private `tamnd/taocp-book`. It writes one node per exercise of Volumes 1 to 4B, and one node per numbered equation, algorithm, theorem and law of the sections of `-text` (Sections 1.1 and 1.2 by default), and one node per item of `blueprint/unnumbered.yaml`, the list of the items that the book does not number. A node has a reference, a kind, a title in the words of the project, the volume, the section, the number, the rating, the pages and the uses edges that the indexer finds by pattern. It has no text of the book. A new node gets the tag `TA` and 8 characters from the SHA-256 of its reference. A node that is in the map keeps its tag and the fields that a person wrote. The references follow spec 07.5: `1.2.6-42` for an exercise, `1.2.6-(21)` for an equation, `Algorithm 1.1E` for an algorithm, `Theorem 1.2.4F` for a theorem, `Law 1.2.4A` for a law, and `1.1-def-algorithm` for an item that the book does not number. The indexer fixes the corpus defects of spec 07.1 and prints each one with the path of its file. A second run with no change in the book writes nothing.
+
+`taocp classify propose` runs the `classifier` role of `prompts/classifier.md` on the exercises of a section that have no kind and no proposal. It sends the private text of each exercise to the model, so it runs only on the machine of the owner. It writes the answer of the model to the field `proposal` of the node: the kind K1 to K9 or informal (spec 06.3), the number of parts, a short reason, the role and model, and the date. A proposal is never the kind of the node. A person accepts a kind with `taocp classify accept`, and the names go into the field `accepted`. The kind becomes the field `exkind` when one person accepts it, or two people for informal. `taocp check` refuses an `exkind` that has too few names. The default client is `api`, the Claude API with the key in `ANTHROPIC_API_KEY`, and the default model is Claude Haiku 5.5 (spec 10.6). Spec 14.6 rule 7 lets book text go only through the API of an allowed provider, so do not use the command line clients of a subscription (`-llm claude` or `-llm codex`) for it.
 
 The status of a node is computed from `records/lean.json` and `records/fidelity.json`. Nobody writes it by hand.
 

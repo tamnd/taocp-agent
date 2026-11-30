@@ -345,3 +345,14 @@ func TestLoadUnnumbered(t *testing.T) {
 		t.Error("an unknown key is not an error")
 	}
 }
+
+func TestTexts(t *testing.T) {
+	root := fixture(t)
+	m, err := Texts(root, []string{"1.2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m) != 4 || !strings.Contains(m["1.2.6-2"], "Use exercise 1") || m["3.3.1-19"] != "" {
+		t.Errorf("%v", m)
+	}
+}

@@ -7,6 +7,7 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 ### Added
 
 - `taocp book index` makes a node for each item that the book does not number, from the list blueprint/unnumbered.yaml of the content repository (flag `-unnumbered`). The reference is `<section>-<short kind>-<name>` of spec 07.5, such as `1.1-def-algorithm` or `1.2.1-thm-induction`, with the short kinds def, thm, anal and ex. The list gives the title, the summary and the uses in the words of the project. It also indexes the laws of a section, such as `Law 1.2.4A`, as theorems, and finds the uses edges of an exercise to a law.
+- `taocp classify propose`, `list` and `accept`. The `classifier` role (prompt `prompts/classifier.md`, version 1) proposes the kind K1 to K9 or informal of each exercise of a section, and writes it to the new node field `proposal`. A person accepts a kind with `taocp classify accept`, which writes the new node field `accepted`; the kind becomes `exkind` with one name, or two for informal. `taocp check` refuses an `exkind` without enough names. The default client is the Claude API and the default model is Claude Haiku 5.5. The node page of the site shows the accepted or the proposed kind.
 
 ## v0.0.1 - 2026-11-30
 

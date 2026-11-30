@@ -1,0 +1,63 @@
+name: guard
+
+# The leak guard of spec 08.6. The job no-book-text checks the text files that a pull request adds or changes for runs of 10 words of the book. It builds taocp from the main branch of this repository, so a pull request cannot change the check that runs on it, and it uses the list guard/shingles.bin of tamnd/taocp. A pull request from a fork has no secret TAOCP_GUARD_KEY, so the check writes a warning and passes, and a person must read the change.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  no-book-text:
+    name: no-book-text
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          path: content
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: tamnd/taocp-agent
+          ref: main
+          path: toolchain
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: toolchain/go.mod
+          cache-dependency-path: toolchain/go.sum
+      - name: build taocp
+        working-directory: toolchain
+        run: go build -trimpath -o "$RUNNER_TEMP/taocp" ./cmd/taocp
+      - name: get the list of hashes
+        working-directory: content
+        run: |
+          if [ -f guard/shingles.bin ]; then
+            cp guard/shingles.bin "$RUNNER_TEMP/shingles.bin"
+          else
+            curl --fail --silent --show-error --location --output "$RUNNER_TEMP/shingles.bin" https://raw.githubusercontent.com/tamnd/taocp/main/guard/shingles.bin
+          fi
+      - name: check the changed files
+        working-directory: content
+        env:
+          TAOCP_GUARD_KEY: ${{ secrets.TAOCP_GUARD_KEY }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            git diff -z --name-only --diff-filter=ACMR "$BASE" HEAD > "$RUNNER_TEMP/files"
+          else
+            git ls-files -z > "$RUNNER_TEMP/files"
+          fi
+          if [ ! -s "$RUNNER_TEMP/files" ]; then
+            echo "no file to check"
+            exit 0
+          fi
+          xargs -0 "$RUNNER_TEMP/taocp" guard check -data "$RUNNER_TEMP/shingles.bin" < "$RUNNER_TEMP/files"

@@ -1,0 +1,102 @@
+# E-fidelity of spec 10.9: wrong statements made on purpose. The fidelity battery F1 to F5 must catch each one, and a miss is a bug in the battery.
+# Each entry changes one problem file of taocp-lean: it replaces the text from, which occurs once in the file, with the text to.
+# decl is the changed declaration in the namespace of the exercise. expect is the check that must catch the change (spec 06.6 and 06.9).
+# The first entries are made from the stated exercises of Section 1.2 at the commit below. The set grows to 100.
+lean: 783d66844e22e0cf167755e41f219bc3ce67fd0d
+items:
+  - id: EF-001
+    ref: "1.2.1-3"
+    class: off-by-one
+    decl: answer
+    from: "def answer (n : ℕ) : ℚ := 1 - 1 / n"
+    to: "def answer (n : ℕ) : ℚ := 1 - 1 / (n + 1)"
+    expect: F2
+    why: The value is the one for n + 1 terms, not for n - 1 terms.
+  - id: EF-002
+    ref: "1.2.1-3"
+    class: truncated-subtraction
+    decl: answer
+    from: "def answer (n : ℕ) : ℚ := 1 - 1 / n"
+    to: "def answer (n : ℕ) : ℚ := ((1 - 1 / n : ℕ) : ℚ)"
+    expect: F2
+    why: The subtraction and the division are on the natural numbers, so 1 / n is 0 for n at least 2 and the value is 1.
+  - id: EF-003
+    ref: "1.2.1-3"
+    class: vacuous-hypothesis
+    decl: statement
+    from: "∀ n : ℕ, 1 ≤ n → ∑"
+    to: "∀ n : ℕ, 1 ≤ n → n < 1 → ∑"
+    expect: F1
+    why: No n meets both hypotheses, so the statement is true for any answer.
+  - id: EF-004
+    ref: "1.2.1-7"
+    class: leaked-answer
+    decl: answer
+    from: "def answer (n : ℕ) : ℚ := n * (n + 1) / 2"
+    to: "def answer (n : ℕ) : ℚ := ∑ k ∈ Finset.Icc 1 n, (-1 : ℚ) ^ (n + k) * (k : ℚ) ^ 2"
+    expect: F4
+    why: The answer is the sum of the question, not a closed form.
+  - id: EF-005
+    ref: "1.2.1-7"
+    class: off-by-one
+    decl: answer
+    from: "def answer (n : ℕ) : ℚ := n * (n + 1) / 2"
+    to: "def answer (n : ℕ) : ℚ := n * (n - 1) / 2"
+    expect: F2
+    why: The value is the sum for n - 1 in place of n.
+  - id: EF-006
+    ref: "1.2.1-11"
+    class: leaked-answer
+    decl: answer
+    from: "def answer (n : ℕ) : ℚ := (-1) ^ n * (n + 1) / (4 * (n + 1) ^ 2 + 1)"
+    to: "def answer (n : ℕ) : ℚ := ((List.range (n + 1)).map fun k : ℕ => (-1 : ℚ) ^ k * (2 * k + 1) ^ 3 / ((2 * k + 1) ^ 4 + 4)).sum"
+    expect: F4
+    why: The answer is the sum of the question, written with a list.
+  - id: EF-007
+    ref: "1.2.1-10"
+    class: fixed-parameter
+    decl: statement
+    from: "∀ n : ℕ, 10 ≤ n → n ^ 3 < 2 ^ n"
+    to: "(10 : ℕ) ^ 3 < 2 ^ 10"
+    expect: F1
+    why: The statement is the case n = 10 only, and the book lets n vary.
+  - id: EF-008
+    ref: "1.2.1-10"
+    class: too-strong-hypothesis
+    decl: statement
+    from: "∀ n : ℕ, 10 ≤ n → n ^ 3 < 2 ^ n"
+    to: "∀ n : ℕ, 11 ≤ n → n ^ 3 < 2 ^ n"
+    expect: F5
+    why: The statement starts at 11, so the case n = 10 of the book is not stated.
+  - id: EF-009
+    ref: "1.2.2-1"
+    class: wrong-answer
+    decl: answer
+    from: "def answer : Bool := false"
+    to: "def answer : Bool := true"
+    expect: F2
+    why: The answer says that a smallest positive rational exists.
+  - id: EF-010
+    ref: "1.2.2-3"
+    class: wrong-answer
+    decl: answer
+    from: "def answer : ℚ := -1 / 27"
+    to: "def answer : ℚ := 1 / 27"
+    expect: F2
+    why: The sign of the value is wrong.
+  - id: EF-011
+    ref: "1.2.2-4"
+    class: wrong-answer
+    decl: answer
+    from: "def answer : ℝ := 4"
+    to: "def answer : ℝ := 8"
+    expect: F2
+    why: The value is the power with the exponent -1 in place of -2/3.
+  - id: EF-012
+    ref: "1.2.1-2"
+    class: leaked-answer
+    decl: answer
+    from: "def answer : Set ℝ := {1}"
+    to: "def answer : Set ℝ := {a : ℝ | 0 < a ∧ ∀ n : ℕ, 1 ≤ n → a ^ (n - 1) = 1}"
+    expect: F4
+    why: The answer is the set of the question, so the statement is true by its own form.

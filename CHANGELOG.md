@@ -6,6 +6,7 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ### Added
 
+- `taocp book index`, which reads the private book repository and writes the nodes of the exercises and of the equations, algorithms and theorems of Section 1.2, with no book text. It fixes the corpus defects of spec 07.1: the volume comes from the directory, the front matter exercises become V1-NE-n to V3-NE-n, 7-n and MPR-n, a rating that does not parse or is above 50 goes to rating_raw with the flag rating-check, a rating of 46 or more gets the flag rating-check, and a page range has "to" in place of the en dash. It prints each defect with the path of its file. The uses edges come from the references in the text of each exercise, and only an edge to an earlier node is kept. `taocp book answers` and `taocp book diff` exit with code 3.
 - `taocp guard build` and `taocp guard check`, the leak guard of spec 08.6. The build hashes each run of 10 words of the book text with HMAC-SHA256 under the key in TAOCP_GUARD_KEY and writes the first 5 bytes of each hash. The check fails a file with more than 2 runs in the list, and gives the lines but no text. With no key, the check writes a warning and passes.
 - `taocp check`, which checks the map of the content repository: the tags, the references, the uses with no cycle, the kinds, the volumes, the sections, the ratings, the flags, the summaries and the routes.
 - `taocp status`, which prints the status of each node from the record of the Lean build, with filters by status, volume and section.

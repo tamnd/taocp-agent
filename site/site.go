@@ -519,6 +519,7 @@ func (b *builder) collect() error {
 			v.Home = &front
 		case "trust":
 			v.Path, v.Section, v.tmpl = "trust/", "trust", "trust"
+			v.markdown += b.fidelityTable()
 			v.Trail = append(home(), Crumb{Text: front.Title, Current: true})
 		case "map":
 			v.Path, v.Section, v.tmpl = "map/", "map", "map"
@@ -840,6 +841,9 @@ func (b *builder) machine(w *writer) {
 	w.json("api/pages.json", map[string]any{"name": "taocp", "commit": b.opt.Commit, "built": b.opt.Date, "pages": pages})
 	w.json("api/search.json", search)
 	w.json("api/trust.json", b.info.Trust)
+	if b.proj.FidelityOf != nil {
+		w.json("api/fidelity.json", b.proj.FidelityOf)
+	}
 	w.json("api/nodes.json", map[string]any{"lean": b.proj.Lean, "nodes": b.proj.Nodes})
 	w.json("api/status.json", status)
 	w.json("api/routes.json", b.proj.Routes)
@@ -929,6 +933,39 @@ func (w *writer) json(name string, v any) {
 		return
 	}
 	w.file(name, append(data, '\n'))
+}
+
+// fidelityTable returns the section of the trust page with the checks F1, F2 and F4 of each node of records/fidelity.json, in Markdown, in the order of the book.
+func (b *builder) fidelityTable() string {
+	rec := b.proj.FidelityOf
+	if rec == nil || len(rec.Nodes) == 0 {
+		return ""
+	}
+	var t strings.Builder
+	short := rec.Lean.Commit
+	if len(short) > 7 {
+		short = short[:7]
+	}
+	fmt.Fprintf(&t, "\n\n## The fidelity checks of each statement\n\n`taocp fidelity run` checks F1, F2 and F4 of spec 06.6 on the build of taocp-lean at [%s](%s/commit/%s). F1 and F2 pass when each Lean theorem that the check names builds with no `sorry`. A check marked read is an argument in words that a person must accept, and no tool checks it. F4 is `scripts/f4.py` on the answers of K3 and K4. F3 and F5 are the work of roles, and F6 is the signature of a person. A statement is faithful when F1 to F5 pass and F6 is signed. The data is [api/fidelity.json](/api/fidelity.json).\n\n", short, LeanRepo, rec.Lean.Commit)
+	t.WriteString("| Node | Kind | F1 | F2 | F4 | Faithful |\n|---|---|---|---|---|---|\n")
+	cell := func(c blueprint.Check) string {
+		if c.State == "" {
+			return blueprint.CheckNotRun
+		}
+		return c.State
+	}
+	for _, n := range b.proj.Nodes {
+		f, ok := rec.Nodes[n.Ref]
+		if !ok {
+			continue
+		}
+		faithful := "no"
+		if f.Pass {
+			faithful = "yes"
+		}
+		fmt.Fprintf(&t, "| [%s](%s) | %s | %s | %s | %s | %s |\n", n.Ref, NodeURL(n.Tag), f.Kind, cell(f.Checks["F1"]), cell(f.Checks["F2"]), cell(f.Checks["F4"]), faithful)
+	}
+	return t.String()
 }
 
 // DefaultTrust is the trust report before any check runs. The rows are those of spec 14.

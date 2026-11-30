@@ -20,6 +20,7 @@ func content(t *testing.T) string {
 		"blueprint/routes.yaml":           "routes:\n  - id: R1\n    title: Foundations\n    weight: 1.0\n    scope: The notation.\n    exit: S1\n",
 		"blueprint/nodes/TA00000001.yaml": "tag: TA00000001\nref: Algorithm 1.2.1E\nkind: algorithm\ntitle: Algorithm 1.2.1E\nvolume: 1\nsection: \"1.2.1\"\nroute: R1\n",
 		"blueprint/nodes/TA00000002.yaml": "tag: TA00000002\nref: \"1.2.1-1\"\nkind: exercise\ntitle: Exercise 1.2.1-1\nvolume: 1\nsection: \"1.2.1\"\nnumber: 1\nrating: \"10\"\nrecommended: true\nsummary: A sum of the first $n$ odd numbers.\nuses: [TA00000001]\nlean:\n  problem: TAOCP.S1_2_1.Ex1\n",
+		"records/fidelity.json":           `{"lean": {"repository": "https://github.com/tamnd/taocp-lean", "commit": "0123456789abcdef"}, "nodes": {"1.2.1-1": {"ref": "1.2.1-1", "tag": "TA00000002", "kind": "K3", "lean": ["TAOCP.S1_2_1.Ex1.statement"], "checks": {"F1": {"state": "pass"}, "F2": {"state": "read"}, "F4": {"state": "fail"}}, "pass": false}}}`,
 		"blueprint/nodes/TA00000003.yaml": "tag: TA00000003\nref: MPR-1\nkind: exercise\ntitle: Exercise MPR-1\nvolume: 4B\nsection: MPR\nnumber: 1\nrating_raw: HM2x\nflags: [rating-check]\nproposal: {exkind: K3, reason: It asks for a value., by: classifier@1 m, date: 2026-11-30}\n",
 	}
 	for _, name := range []string{"learn", "handbook", "code", "agent"} {
@@ -66,6 +67,8 @@ func TestBuild(t *testing.T) {
 		"node/TA00000002/index.md":   "A sum of the first $n$ odd numbers.",
 		"node/TA00000003/index.html": "K3 proposed, not accepted yet",
 		"trust/index.html":           "Q10.",
+		"trust/index.md":             "| [1.2.1-1](/node/TA00000002/) | K3 | pass | read | fail | no |",
+		"api/fidelity.json":          `"commit": "0123456789abcdef"`,
 		"about/index.html":           "<math",
 		"404.html":                   "Page not found",
 		"api/status.json":            `"TA00000002": "unstated"`,

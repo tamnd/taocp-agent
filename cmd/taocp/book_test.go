@@ -23,6 +23,11 @@ func TestBookIndex(t *testing.T) {
 	if err := os.WriteFile(ex, []byte("---\nsection: \"3.1\"\nvolume: 1\nbook_pages: \"1–9\"\nexercise: 13\nrating: \"Mg2\"\nrecommended: false\n---\n**13.** A test exercise.\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// The section file is written for the test. It is not from the book.
+	sec := filepath.Join(book, "content", "vol1", "01_1_1_a_section.md")
+	if err := os.WriteFile(sec, []byte("---\nsection: \"1.1\"\nbook_pages: \"1–9\"\nvolume: 1\n---\n**Algorithm E** (*A test*). Steps.\n$$x \\eqno(1)$$\n\n## Exercises\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	content := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(content, "blueprint"), 0o750); err != nil {
 		t.Fatal(err)
@@ -31,19 +36,23 @@ func TestBookIndex(t *testing.T) {
 	if code := run([]string{"book", "index", "-book", book, "-content", content}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d\n%s%s", code, out.String(), errb.String())
 	}
-	if !strings.Contains(out.String(), "1 nodes (1 exercise), 1 with the flag rating-check") || !strings.Contains(out.String(), "wrote 1 new nodes") {
+	if !strings.Contains(out.String(), "3 nodes (1 algorithm, 1 equation, 1 exercise), 1 with the flag rating-check") || !strings.Contains(out.String(), "wrote 3 new nodes") {
 		t.Errorf("stdout: %s", out.String())
 	}
 	if !strings.Contains(errb.String(), "content/vol2/exercises/3.1/13.md: 3.1-13: the rating Mg2 is not") {
 		t.Errorf("stderr: %s", errb.String())
 	}
 	files, _ := filepath.Glob(filepath.Join(content, "blueprint", "nodes", "TA*.yaml"))
-	if len(files) != 1 {
+	if len(files) != 3 {
 		t.Fatalf("files: %v", files)
 	}
-	b, _ := os.ReadFile(files[0])
-	if strings.Contains(string(b), "test exercise") || !strings.Contains(string(b), "volume: \"2\"") {
-		t.Errorf("node:\n%s", b)
+	var all string
+	for _, f := range files {
+		b, _ := os.ReadFile(f)
+		all += string(b)
+	}
+	if strings.Contains(all, "test exercise") || strings.Contains(all, "A test") || !strings.Contains(all, "volume: \"2\"") || !strings.Contains(all, "ref: Algorithm 1.1E") || !strings.Contains(all, "ref: 1.1-(1)") {
+		t.Errorf("nodes:\n%s", all)
 	}
 	for _, c := range []struct {
 		args []string

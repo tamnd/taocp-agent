@@ -32,7 +32,7 @@ func bookIndex(args []string, stdout, stderr io.Writer) error {
 	fs.SetOutput(stderr)
 	root := fs.String("book", "../taocp-book", "the root of the private book repository")
 	content := fs.String("content", ".", "the root of the content repository")
-	text := fs.String("text", "1.2", "the sections whose equations, algorithms and theorems are indexed, separated by commas; none for no text item")
+	text := fs.String("text", "1.1,1.2", "the sections whose equations, algorithms and theorems are indexed, with their subsections, separated by commas; none for no text item")
 	dry := fs.Bool("n", false, "print the counts and the defects, and write nothing")
 	if err := parse(fs, args); err != nil {
 		return err

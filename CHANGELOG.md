@@ -4,6 +4,10 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ## Unreleased
 
+### Added
+
+- `taocp book index` makes a node for each item that the book does not number, from the list blueprint/unnumbered.yaml of the content repository (flag `-unnumbered`). The reference is `<section>-<short kind>-<name>` of spec 07.5, such as `1.1-def-algorithm` or `1.2.1-thm-induction`, with the short kinds def, thm, anal and ex. The list gives the title, the summary and the uses in the words of the project. It also indexes the laws of a section, such as `Law 1.2.4A`, as theorems, and finds the uses edges of an exercise to a law.
+
 ## v0.0.1 - 2026-11-30
 
 ### Added

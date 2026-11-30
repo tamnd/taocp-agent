@@ -1,6 +1,7 @@
 package book
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -16,12 +17,23 @@ var (
 	equationKey = regexp.MustCompile(`(?:\bEqs?\.|(?i:\bequations?|\bformulas?|\bidentit(?:y|ies)|\brelations?))\s*`)
 	equationRef = regexp.MustCompile(`^(?:([0-9]+(?:\.[0-9]+)+)\s*(?:--|–|-)\s*)?\(([0-9]+)\)`)
 	crossEqRE   = regexp.MustCompile(`\b([0-9]+(?:\.[0-9]+)+)\s*(?:--|–|-)\s*\(([0-9]+)\)`)
-	headRefRE   = regexp.MustCompile(`\b(Algorithm|Program|Theorem|Lemma|Corollary)\s+([0-9]+(?:\.[0-9]+)*)?([A-Z])\b`)
+	headRefRE   = regexp.MustCompile(`\b(Algorithm|Program|Theorem|Lemma|Corollary|Law)\s+([0-9]+(?:\.[0-9]+)*)?([A-Z])\b`)
 	separator   = regexp.MustCompile(`^\s*(?:,\s*(?:and|or)\s+|,\s*|and\s+|or\s+)`)
 )
 
-// uses adds the uses edges of each exercise. An edge goes only backward, to a node that comes earlier in the book, so the map has no cycle. A reference to an item that is not in the map is dropped.
-func (ix *Index) uses(items []*item, byRef map[string]*item) {
+// uses adds the uses edges of each exercise. An edge goes only backward, to a node that comes earlier in the book, so the map has no cycle. A reference to an item that is not in the map is dropped. An item that the book does not number gets the edges of its list, and a reference of the list that is not in the map is an error.
+func (ix *Index) uses(items []*item, byRef map[string]*item) error {
+	for _, it := range items {
+		for _, ref := range it.uses {
+			t := byRef[ref]
+			if t == nil || t == it {
+				return fmt.Errorf("%s: %s uses %s, which is not an item of the book", it.path, it.node.Ref, ref)
+			}
+			if !has(it.node.Uses, t.node.Tag) {
+				it.node.Uses = append(it.node.Uses, t.node.Tag)
+			}
+		}
+	}
 	for _, it := range items {
 		n := it.node
 		if n.Kind != "exercise" || it.text == "" || strings.HasSuffix(n.Section, "-NE") {
@@ -35,6 +47,7 @@ func (ix *Index) uses(items []*item, byRef map[string]*item) {
 			n.Uses = append(n.Uses, t.node.Tag)
 		}
 	}
+	return nil
 }
 
 // Refs returns the references that the text of exercise number of section sec cites, in the order of the text. Each one is a reference of the map: "1.2.6-42", "1.2.6-(21)", "Algorithm 1.2.1E".

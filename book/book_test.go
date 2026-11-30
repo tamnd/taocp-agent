@@ -283,3 +283,65 @@ func TestPages(t *testing.T) {
 		}
 	}
 }
+
+func TestRunUnnumberedAndLaws(t *testing.T) {
+	root := fixture(t)
+	write(t, filepath.Join(root, "content", "vol1", "06_1_2_4_laws.md"), "---\nsection: \"1.2.4\"\nbook_pages: \"39–50\"\n---\n"+
+		"**Law A.** A rule of "+marker+".\n**Law B.** Another.\n\n## Exercises\n")
+	exercise(t, root, "vol1", "1.2.4", "17.md", "1", "17", "M15", "Prove Law A and half of Law 1.2.4B.")
+	opt := Options{Text: []string{"1.2"}, Unnumbered: []Unnumbered{
+		{Ref: "1.2.6-def-coefficient", Title: "The binomial coefficient", Summary: "A definition in our words."},
+		{Ref: "1.2.6-anal-algE", Title: "The cost of Algorithm 1.2.6E", Uses: []string{"Algorithm 1.2.6E", "1.2.6-(1)"}},
+		{Ref: "2.1-ex-sample", Title: "A sample of Section 2.1"},
+	}}
+	ix, err := Run(root, nil, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := byRef(ix)
+	for ref, kind := range map[string]string{"Law 1.2.4A": "theorem", "Law 1.2.4B": "theorem", "1.2.6-def-coefficient": "definition", "1.2.6-anal-algE": "analysis", "2.1-ex-sample": "example"} {
+		if n := m[ref]; n == nil || n.Kind != kind {
+			t.Errorf("%s: %+v, want kind %s", ref, n, kind)
+		}
+	}
+	if n := m["1.2.6-def-coefficient"]; n.Volume != "1" || n.Section != "1.2.6" || n.Pages != "53 to 74" || n.Summary == "" || n.Printing != "V1 3rd ed." {
+		t.Errorf("1.2.6-def-coefficient: %+v", n)
+	}
+	if n := m["2.1-ex-sample"]; n.Section != "2.1" || n.Pages != "232" {
+		t.Errorf("2.1-ex-sample: %+v", n)
+	}
+	if got, want := m["1.2.6-anal-algE"].Uses, []string{m["Algorithm 1.2.6E"].Tag, m["1.2.6-(1)"].Tag}; !reflect.DeepEqual(got, want) {
+		t.Errorf("1.2.6-anal-algE uses %v, want %v", got, want)
+	}
+	if got, want := m["1.2.4-17"].Uses, []string{m["Law 1.2.4A"].Tag, m["Law 1.2.4B"].Tag}; !reflect.DeepEqual(got, want) {
+		t.Errorf("1.2.4-17 uses %v, want %v", got, want)
+	}
+
+	for _, bad := range []Unnumbered{
+		{Ref: "1.2.6-lemma-x", Title: "A short kind that is not in the list"},
+		{Ref: "1.2.6-def-coefficient", Title: ""},
+		{Ref: "9.9-def-x", Title: "A section with no file"},
+		{Ref: "1.2.6-thm-x", Title: "A use that is not in the map", Uses: []string{"Theorem 1.2.6Z"}},
+	} {
+		if _, err := Run(root, nil, Options{Text: []string{"1.2"}, Unnumbered: []Unnumbered{bad}}); err == nil {
+			t.Errorf("%+v: no error", bad)
+		}
+	}
+}
+
+func TestLoadUnnumbered(t *testing.T) {
+	dir := t.TempDir()
+	if list, err := LoadUnnumbered(filepath.Join(dir, "none.yaml")); err != nil || list != nil {
+		t.Fatalf("a missing file: %v %v", list, err)
+	}
+	p := filepath.Join(dir, "unnumbered.yaml")
+	write(t, p, "- ref: 1.1-def-algorithm\n  title: The definition of an algorithm\n  uses: [Algorithm 1.1E]\n")
+	list, err := LoadUnnumbered(p)
+	if err != nil || len(list) != 1 || list[0].Ref != "1.1-def-algorithm" || len(list[0].Uses) != 1 {
+		t.Fatalf("%+v %v", list, err)
+	}
+	write(t, p, "- ref: 1.1-def-algorithm\n  kind: definition\n")
+	if _, err := LoadUnnumbered(p); err == nil {
+		t.Error("an unknown key is not an error")
+	}
+}

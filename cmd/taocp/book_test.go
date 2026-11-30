@@ -32,18 +32,21 @@ func TestBookIndex(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(content, "blueprint"), 0o750); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(content, "blueprint", "unnumbered.yaml"), []byte("- ref: 1.1-def-algorithm\n  title: The definition of an algorithm\n  uses: [Algorithm 1.1E]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	var out, errb bytes.Buffer
 	if code := run([]string{"book", "index", "-book", book, "-content", content}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d\n%s%s", code, out.String(), errb.String())
 	}
-	if !strings.Contains(out.String(), "3 nodes (1 algorithm, 1 equation, 1 exercise), 1 with the flag rating-check") || !strings.Contains(out.String(), "wrote 3 new nodes") {
+	if !strings.Contains(out.String(), "4 nodes (1 algorithm, 1 definition, 1 equation, 1 exercise), 1 with the flag rating-check") || !strings.Contains(out.String(), "wrote 4 new nodes") {
 		t.Errorf("stdout: %s", out.String())
 	}
 	if !strings.Contains(errb.String(), "content/vol2/exercises/3.1/13.md: 3.1-13: the rating Mg2 is not") {
 		t.Errorf("stderr: %s", errb.String())
 	}
 	files, _ := filepath.Glob(filepath.Join(content, "blueprint", "nodes", "TA*.yaml"))
-	if len(files) != 3 {
+	if len(files) != 4 {
 		t.Fatalf("files: %v", files)
 	}
 	var all string
@@ -51,7 +54,7 @@ func TestBookIndex(t *testing.T) {
 		b, _ := os.ReadFile(f)
 		all += string(b)
 	}
-	if strings.Contains(all, "test exercise") || strings.Contains(all, "A test") || !strings.Contains(all, "volume: \"2\"") || !strings.Contains(all, "ref: Algorithm 1.1E") || !strings.Contains(all, "ref: 1.1-(1)") {
+	if strings.Contains(all, "test exercise") || strings.Contains(all, "A test") || !strings.Contains(all, "volume: \"2\"") || !strings.Contains(all, "ref: Algorithm 1.1E") || !strings.Contains(all, "ref: 1.1-(1)") || !strings.Contains(all, "ref: 1.1-def-algorithm") {
 		t.Errorf("nodes:\n%s", all)
 	}
 	for _, c := range []struct {

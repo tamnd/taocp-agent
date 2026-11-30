@@ -40,7 +40,7 @@ func commands() []command {
 		{name: "site", summary: "build, check or serve the site", run: runSite},
 		{name: "guard", summary: "build the hashes of the book text, or check files for book text", run: runGuard},
 		{name: "classify", summary: "propose the kind of each exercise of a section, list the proposals, or accept a kind", run: runClassify},
-		{name: "fidelity", summary: "run the fidelity checks F1 to F5 of a section, or sign F6", milestone: "S1"},
+		{name: "fidelity", summary: "run the checks F1, F2 and F4 of the stated exercises and write records/fidelity.json", run: runFidelity},
 		{name: "queue", summary: "print the work queue of a role, with the reason for each rank", milestone: "S1"},
 		{name: "agent", summary: "run one role of the agent within the budget, or write the weekly report", milestone: "S1"},
 		{name: "levels", summary: "compute the levels G1 to G6 of each volume", milestone: "S2"},

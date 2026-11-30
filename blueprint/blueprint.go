@@ -215,12 +215,6 @@ type LeanRecord struct {
 	Decls      map[string]Decl `json:"decls"`
 }
 
-// Fidelity is one entry of records/fidelity.json: the result of the checks F1 to F6 of spec 06.6 for one Lean statement.
-type Fidelity struct {
-	Checks map[string]bool `json:"checks"`
-	Pass   bool            `json:"pass"`
-}
-
 // Project is the whole map.
 type Project struct {
 	Root       string
@@ -228,7 +222,8 @@ type Project struct {
 	Routes     []*Route
 	Milestones []*Milestone
 	Lean       *LeanRecord
-	Fidelity   map[string]Fidelity
+	Fidelity   map[string]Fidelity // by the reference of the node
+	FidelityOf *FidelityRecord     // records/fidelity.json, or nil
 
 	byTag map[string]*Node
 	byRef map[string]*Node
@@ -275,8 +270,11 @@ func Load(root string) (*Project, error) {
 	if err := readJSON(filepath.Join(root, "records", "lean.json"), &p.Lean); err != nil {
 		return nil, err
 	}
-	if err := readJSON(filepath.Join(root, "records", "fidelity.json"), &p.Fidelity); err != nil {
+	if err := readJSON(filepath.Join(root, "records", "fidelity.json"), &p.FidelityOf); err != nil {
 		return nil, err
+	}
+	if p.FidelityOf != nil {
+		p.Fidelity = p.FidelityOf.Nodes
 	}
 	SortNodes(p.Nodes)
 	for _, n := range p.Nodes {
@@ -470,7 +468,7 @@ func (p *Project) own(n *Node) (string, string) {
 	if n.Kind == "open" || n.ExKind == "K9" {
 		return Open, "an open problem; no proof is claimed"
 	}
-	if f, ok := p.Fidelity[n.Lean.Problem]; ok && f.Pass {
+	if f, ok := p.Fidelity[n.Ref]; ok && f.Pass {
 		return Faithful, "the statement passed the fidelity checks F1 to F6; there is no proof yet"
 	}
 	return Stated, "the statement builds; there is no proof yet"
@@ -610,7 +608,35 @@ func (p *Project) Check() []string {
 	if c := p.cycle(); c != nil {
 		out = append(out, "blueprint/nodes: the uses have a cycle: "+strings.Join(c, " -> "))
 	}
+	for _, ref := range sortedKeys(p.Fidelity) {
+		f := p.Fidelity[ref]
+		n := p.byRef[ref]
+		switch {
+		case n == nil:
+			bad("records/fidelity.json", "the map has no node %s", ref)
+		case f.Ref != ref:
+			bad("records/fidelity.json", "the entry %s has the reference %s", ref, f.Ref)
+		case f.Tag != "" && f.Tag != n.Tag:
+			bad("records/fidelity.json", "the entry %s has the tag %s, and the node has %s", ref, f.Tag, n.Tag)
+		}
+		for id, c := range f.Checks {
+			switch c.State {
+			case CheckPass, CheckFail, CheckRead, CheckNA, CheckNotRun:
+			default:
+				bad("records/fidelity.json", "%s: the state %q of %s is not pass, fail, read, n/a or not run", ref, c.State, id)
+			}
+		}
+	}
 	return out
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 // sentences counts the sentences of a summary.

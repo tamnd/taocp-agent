@@ -211,3 +211,20 @@ func TestCheckClassification(t *testing.T) {
 		t.Errorf("a proposal is not a kind: the status is %s", n.Status)
 	}
 }
+
+func TestCheckFidelity(t *testing.T) {
+	n := &Node{Tag: "TA00000001", Ref: "1.2.1-1"}
+	p := &Project{byTag: map[string]*Node{n.Tag: n}, byRef: map[string]*Node{n.Ref: n}, Fidelity: map[string]Fidelity{
+		"1.2.1-1": {Ref: "1.2.1-1", Tag: "TA00000001", Checks: map[string]Check{"F1": {State: CheckPass}}},
+		"1.2.1-9": {Ref: "1.2.1-9", Checks: map[string]Check{"F1": {State: "good"}}},
+	}}
+	got := strings.Join(p.Check(), "\n")
+	for _, want := range []string{"the map has no node 1.2.1-9", `the state "good" of F1`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("Check does not report %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "1.2.1-1") {
+		t.Errorf("Check reports a good entry:\n%s", got)
+	}
+}

@@ -8,6 +8,11 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 - `taocp book index` makes a node for each item that the book does not number, from the list blueprint/unnumbered.yaml of the content repository (flag `-unnumbered`). The reference is `<section>-<short kind>-<name>` of spec 07.5, such as `1.1-def-algorithm` or `1.2.1-thm-induction`, with the short kinds def, thm, anal and ex. The list gives the title, the summary and the uses in the words of the project. It also indexes the laws of a section, such as `Law 1.2.4A`, as theorems, and finds the uses edges of an exercise to a law.
 - `taocp classify propose`, `list` and `accept`. The `classifier` role (prompt `prompts/classifier.md`, version 1) proposes the kind K1 to K9 or informal of each exercise of a section, and writes it to the new node field `proposal`. A person accepts a kind with `taocp classify accept`, which writes the new node field `accepted`; the kind becomes `exkind` with one name, or two for informal. `taocp check` refuses an `exkind` without enough names. The default client is the Claude API and the default model is Claude Haiku 5.5. The node page of the site shows the accepted or the proposed kind.
+- `taocp fidelity run` runs the fidelity checks F1, F2 and F4 of spec 06.6 (and F7 where a bridge theorem exists) on the stated exercises of a section. It reads the fidelity files of taocp-lean and `scripts/f4.py`, and writes `records/fidelity.json`, keyed by the reference of the node. A check that names no Lean theorem is marked read, for a person to accept. The trust page shows F1, F2 and F4 of each node, and the site writes `api/fidelity.json`. `taocp check` refuses an entry of the record with no node or with a bad state.
+
+### Changed
+
+- `records/fidelity.json` is keyed by the reference of the node, not by the Lean name, and each check has a state, the theorems that do it and a note.
 
 ## v0.0.1 - 2026-11-30
 

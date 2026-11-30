@@ -1,0 +1,42 @@
+# taocp-agent
+
+The toolchain of [taocp](https://github.com/tamnd/taocp), the public project that states the definitions, theorems, algorithms, programs and exercises of The Art of Computer Programming in Lean 4, proves the items that have a known answer, and explains them to students. The command is `taocp`. It indexes the book on the machine of the owner, checks the map of the content repository, gives the status of each node from the record of the Lean build, runs the leak guard and builds the site [taocp.tamnd.com](https://taocp.tamnd.com).
+
+This toolchain does not decide that a result is proved. The Lean kernel decides that, and `taocp` only reads the record of the build.
+
+## Install
+
+You need Go 1.27 or later.
+
+```sh
+go install github.com/tamnd/taocp-agent/cmd/taocp@latest
+```
+
+Each release on GitHub also has binaries for Linux, macOS and Windows, with checksums and a build provenance attestation.
+
+## Use
+
+Run the commands in a clone of `tamnd/taocp`.
+
+```sh
+taocp version
+taocp help
+```
+
+The exit codes are 0 for success, 1 for a failed check or a failed run, 2 for a usage error and 3 for a command that is not written yet. The help text gives the milestone of each command that is not written yet. The commands come from spec 10.1 in `tamnd/taocp`.
+
+## The book text stays private
+
+The book is in the private repository `tamnd/taocp-book`. Only the commands `taocp book` read it, and they write only references, ratings, markers and edges into the public tree. No public repository of the project holds text of the book.
+
+## Develop
+
+```sh
+make check      # gofmt, vet, the tests with the race detector, and golangci-lint
+```
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

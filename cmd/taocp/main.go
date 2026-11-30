@@ -41,6 +41,7 @@ func commands() []command {
 		{name: "guard", summary: "build the hashes of the book text, or check files for book text", run: runGuard},
 		{name: "classify", summary: "propose the kind of each exercise of a section, list the proposals, or accept a kind", run: runClassify},
 		{name: "fidelity", summary: "run the checks F1, F2 and F4 of the stated exercises and write records/fidelity.json", run: runFidelity},
+		{name: "eval", summary: "run the evaluation sets E-state and E-fidelity of the agent", run: runEval},
 		{name: "queue", summary: "print the work queue of a role, with the reason for each rank", milestone: "S1"},
 		{name: "agent", summary: "run one role of the agent within the budget, or write the weekly report", milestone: "S1"},
 		{name: "levels", summary: "compute the levels G1 to G6 of each volume", milestone: "S2"},

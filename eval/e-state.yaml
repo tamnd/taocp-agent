@@ -1,0 +1,106 @@
+# E-state of spec 10.9: statements of taocp-lean that a new version of the stater must reproduce.
+# Each entry pins the def answer and def statement blocks of a problem file by their hash (eval.StatementHash).
+# An entry counts in the set only when people have signed the statement (F6); until then it is a candidate, with signed empty.
+# The first entries are the 20 stated exercises of Section 1.2 at the commit below. The set grows to 200 across all kinds and volumes.
+lean: 783d66844e22e0cf167755e41f219bc3ce67fd0d
+items:
+  - ref: "1.2.1-1"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex1.lean
+    hash: 3463b3af6f7d73241fb0a8dbee6bd78684a29bee841f17230913ab66b9968b43
+    signed: []
+  - ref: "1.2.1-2"
+    kind: "K3"
+    file: TAOCP/Problems/S1_2_1/Ex2.lean
+    hash: e6de306a3fae352b9239fa4807cf8f962ebf9f3995abb36344b5f8d3ecb0b0c6
+    signed: []
+  - ref: "1.2.1-3"
+    kind: "K3"
+    file: TAOCP/Problems/S1_2_1/Ex3.lean
+    hash: 566bf99f2c49535f044c4d6eb2e5f38b5ea223dc7ec4df81d1b0ec408860d5df
+    signed: []
+  - ref: "1.2.1-4"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex4.lean
+    hash: cd41a93ec8887eecb4732f7ccb0001a8c91451a6b493e640d34795a2ce7ee5f2
+    signed: []
+  - ref: "1.2.1-5"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex5.lean
+    hash: 014d305e4eaeefd5663605c9c5df02e4e9e79203fee8887a596f8b403af96d1a
+    signed: []
+  - ref: "1.2.1-6"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex6.lean
+    hash: 00654b3253fe7acbd1518b86b073ae6121a3ccea3d3ac31b87b54018037f892c
+    signed: []
+  - ref: "1.2.1-7"
+    kind: "K3"
+    file: TAOCP/Problems/S1_2_1/Ex7.lean
+    hash: 9f31f0a907c4ff04742d770e495ec9782da8e0ba036747b92a5b960dedf67482
+    signed: []
+  - ref: "1.2.1-8"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex8.lean
+    hash: fe34cbddda08ce4043cccae30112c0bb2799ade34481f8f988503d408b95d2db
+    signed: []
+  - ref: "1.2.1-9"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex9.lean
+    hash: 2b314679086d0bb66e53a7b6b4cc656c4f60006617c3e93d276000047ea12f9b
+    signed: []
+  - ref: "1.2.1-10"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex10.lean
+    hash: 427320c0dcb21949c4e8524fdaf8f70c67f8f73e95df6bd2f02762ffa598de2d
+    signed: []
+  - ref: "1.2.1-11"
+    kind: "K3"
+    file: TAOCP/Problems/S1_2_1/Ex11.lean
+    hash: 81372c922e2aea3f8d75635b66b4ba8c09ca96017f89ad3e66efe785b5acb14a
+    signed: []
+  - ref: "1.2.1-12"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex12.lean
+    hash: 53eb6f5040ee9577e3c28aff9ae9b1b763ba174d6e5a0c5485612e802b4b5437
+    signed: []
+  - ref: "1.2.1-13"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_1/Ex13.lean
+    hash: 1a64621aa5a39d338f66359e14d7298f9bf82baa3f5a8bd1109a46a4091b2bde
+    signed: []
+  - ref: "1.2.1-15"
+    kind: "K1, K2, K3"
+    file: TAOCP/Problems/S1_2_1/Ex15.lean
+    hash: 29376a374475658d00f37ff19b81971ab6146167775c3de2ab1b788d92cd9797
+    signed: []
+  - ref: "1.2.2-1"
+    kind: "K2"
+    file: TAOCP/Problems/S1_2_2/Ex1.lean
+    hash: b6e95486a6cd01c08c032e4034d365d3c90e1af9d1c9c01dffc68c402de2ae7d
+    signed: []
+  - ref: "1.2.2-2"
+    kind: "K2"
+    file: TAOCP/Problems/S1_2_2/Ex2.lean
+    hash: 9801119780eed3aab515cd95650b85e76cd1b1860e52833671022a726f9e8b39
+    signed: []
+  - ref: "1.2.2-3"
+    kind: "K3"
+    file: TAOCP/Problems/S1_2_2/Ex3.lean
+    hash: 84b4e705adbba1080e02294ba0fde9a551835768d62385f807212459a4626ef7
+    signed: []
+  - ref: "1.2.2-4"
+    kind: "K3"
+    file: TAOCP/Problems/S1_2_2/Ex4.lean
+    hash: 145573d8aa49a33d6632c7a09f8e1725518ac9fd3b6aa8916e589ba5a885223e
+    signed: []
+  - ref: "1.2.2-7"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_2/Ex7.lean
+    hash: 289ac27e0e077ea970e375cc299c4d249fa4825116e49000a95dddf87582f263
+    signed: []
+  - ref: "1.2.2-8"
+    kind: "K1"
+    file: TAOCP/Problems/S1_2_2/Ex8.lean
+    hash: a248780b6dfca6c66df079ff31904c06da29da0af6036dd489bb32ec6f6c559a
+    signed: []

@@ -6,6 +6,7 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ### Added
 
+- `taocp guard build` and `taocp guard check`, the leak guard of spec 08.6. The build hashes each run of 10 words of the book text with HMAC-SHA256 under the key in TAOCP_GUARD_KEY and writes the first 5 bytes of each hash. The check fails a file with more than 2 runs in the list, and gives the lines but no text. With no key, the check writes a warning and passes.
 - `taocp check`, which checks the map of the content repository: the tags, the references, the uses with no cycle, the kinds, the volumes, the sections, the ratings, the flags, the summaries and the routes.
 - `taocp status`, which prints the status of each node from the record of the Lean build, with filters by status, volume and section.
 - `taocp index`, which checks the record of the Lean build and copies it to records/lean.json.

@@ -4,6 +4,8 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ## Unreleased
 
+## v0.0.1 - 2026-11-30
+
 ### Added
 
 - The job `no-book-text` of the leak guard, in the workflow guard.yml. It builds taocp from the main branch and checks the files that a pull request adds or changes.

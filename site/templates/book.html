@@ -1,0 +1,17 @@
+{{define "book"}}
+<article class="node">
+{{template "trail" .}}
+{{template "head" .}}
+<table class="map">
+  <thead><tr><th scope="col">Volume</th><th scope="col">Title</th>{{template "progresshead"}}</tr></thead>
+  <tbody>
+  {{range .Volumes}}<tr><td><a href="{{.URL}}">{{.Volume}}</a></td><td>{{.Title}}</td>{{template "progress" .Progress}}</tr>
+  {{end}}
+  </tbody>
+</table>
+<div class="prose">
+{{.Body}}
+</div>
+{{template "foot" .}}
+</article>
+{{end}}

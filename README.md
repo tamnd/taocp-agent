@@ -19,9 +19,15 @@ Each release on GitHub also has binaries for Linux, macOS and Windows, with chec
 Run the commands in a clone of `tamnd/taocp`.
 
 ```sh
-taocp version
-taocp help
+taocp check                    # check the map in blueprint/
+taocp status -summary          # count the nodes by status
+taocp status -section 1.2.6    # the status of each node of a section
+taocp index -lean lean.json    # copy the record of the Lean build to records/lean.json
+taocp site build -out public   # build the site, then check it
+taocp site serve -dir public   # serve the built site on 127.0.0.1:8080
 ```
+
+The status of a node is computed from `records/lean.json` and `records/fidelity.json`. Nobody writes it by hand.
 
 The exit codes are 0 for success, 1 for a failed check or a failed run, 2 for a usage error and 3 for a command that is not written yet. The help text gives the milestone of each command that is not written yet. The commands come from spec 10.1 in `tamnd/taocp`.
 

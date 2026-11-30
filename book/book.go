@@ -6,7 +6,9 @@ package book
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,7 +20,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Dirs are the volume directories of content/ in the book repository, with the volume of the map. Fascicle 6 (vol4f6) is not indexed: its sections are also in Volume 4B, and an exercise is a node once (spec 07.5 rule 4).
+// Dirs are the volume directories of content/ in the book repository, with the volume of the map. Fascicle 6 (vol4f6) is not indexed: its sections are also in Volume 4B, and an exercise is a node once (spec 07.5 rule 5).
 var Dirs = []struct{ Dir, Volume string }{
 	{"vol1", "1"}, {"vol2", "2"}, {"vol3", "3"}, {"vol4a", "4A"}, {"vol4b", "4B"},
 }
@@ -50,19 +52,62 @@ func (d Defect) String() string {
 type Index struct {
 	Nodes   []*blueprint.Node
 	Defects []Defect
+
+	secs map[string]secInfo // the section files of the book, by section number
+}
+
+// secInfo is what the indexer knows of a section file: the volume, the pages and the path.
+type secInfo struct {
+	volume, pages, path string
 }
 
 // Options are the options of a run.
 type Options struct {
-	// Text lists the sections whose text items (equations, algorithms, theorems) are indexed, with their subsections. An empty list indexes no text item.
+	// Text lists the sections whose text items (equations, algorithms, theorems, laws) are indexed, with their subsections. An empty list indexes no text item.
 	Text []string
+	// Unnumbered lists the items that the book does not number, spec 07.5: definitions, named principles, analyses and examples. A person writes the list in the words of the project, in blueprint/unnumbered.yaml of the content repository.
+	Unnumbered []Unnumbered
+	// UnnumberedPath is the path of the list, for the messages.
+	UnnumberedPath string
+}
+
+// Unnumbered is one item that the book does not number. Its reference is <section>-<short kind>-<name>, spec 07.5.
+type Unnumbered struct {
+	Ref     string   `yaml:"ref"`
+	Title   string   `yaml:"title"`
+	Summary string   `yaml:"summary,omitempty"`
+	Uses    []string `yaml:"uses,omitempty"` // references of the map, such as Algorithm 1.1E
+}
+
+// ShortKinds are the short kinds of the reference of an item that the book does not number, with the kind of its node, spec 07.5.
+var ShortKinds = map[string]string{"def": "definition", "thm": "theorem", "anal": "analysis", "ex": "example"}
+
+// UnnumberedRE is the form of the reference of an item that the book does not number: the section, the short kind and a name of letters, digits and hyphens.
+var UnnumberedRE = regexp.MustCompile(`^([1-7](?:\.[0-9]+)*)-(def|thm|anal|ex)-([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)$`)
+
+// LoadUnnumbered reads the list of the items that the book does not number. A missing file is an empty list.
+func LoadUnnumbered(path string) ([]Unnumbered, error) {
+	data, err := os.ReadFile(path) // #nosec G304 -- a file of the content repository
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var list []Unnumbered
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&list); err != nil && !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return list, nil
 }
 
 var (
 	ratingRE     = regexp.MustCompile(`^(HM|M)?([0-4][0-9]|50)$`)
 	tagRE        = regexp.MustCompile(`\\tag\{([0-9]+)\}`)
 	eqnoRE       = regexp.MustCompile(`\\eqno\s*\{?\(([0-9]+)\)\}?`)
-	headingRE    = regexp.MustCompile(`^\*\*(Algorithm|Program|Theorem|Lemma|Corollary) ([A-Z])\b`)
+	headingRE    = regexp.MustCompile(`^\*\*(Algorithm|Program|Theorem|Lemma|Corollary|Law) ([A-Z])\b`)
 	exercisesRE  = regexp.MustCompile(`(?i)^#+\s*exercises\s*$`)
 	sectionFile  = regexp.MustCompile(`^[0-9]+_.*\.md$`)
 	exerciseFile = regexp.MustCompile(`^[0-9]+\.md$`)
@@ -70,7 +115,7 @@ var (
 
 // Run reads the book repository at root and returns the nodes and the defects. old are the nodes of the map today: a node keeps its tag, and the fields that a person wrote.
 func Run(root string, old []*blueprint.Node, opt Options) (*Index, error) {
-	ix := &Index{}
+	ix := &Index{secs: map[string]secInfo{}}
 	var items []*item
 	for _, d := range Dirs {
 		dir := filepath.Join(root, "content", d.Dir)
@@ -82,14 +127,17 @@ func Run(root string, old []*blueprint.Node, opt Options) (*Index, error) {
 			return nil, err
 		}
 		items = append(items, ex...)
-		if len(opt.Text) > 0 {
-			tx, err := ix.text(root, d.Dir, d.Volume, opt.Text)
-			if err != nil {
-				return nil, err
-			}
-			items = append(items, tx...)
+		tx, err := ix.text(root, d.Dir, d.Volume, opt.Text)
+		if err != nil {
+			return nil, err
 		}
+		items = append(items, tx...)
 	}
+	un, err := ix.unnumbered(opt)
+	if err != nil {
+		return nil, err
+	}
+	items = append(items, un...)
 	byRef := map[string]*item{}
 	for _, it := range items {
 		if o, dup := byRef[it.node.Ref]; dup {
@@ -98,7 +146,9 @@ func Run(root string, old []*blueprint.Node, opt Options) (*Index, error) {
 		byRef[it.node.Ref] = it
 	}
 	ix.tags(items, old)
-	ix.uses(items, byRef)
+	if err := ix.uses(items, byRef); err != nil {
+		return nil, err
+	}
 	ix.merge(items, old)
 	for _, it := range items {
 		ix.Nodes = append(ix.Nodes, it.node)
@@ -112,6 +162,7 @@ type item struct {
 	node *blueprint.Node
 	path string
 	text string
+	uses []string // the references that a person listed, for an item that the book does not number
 }
 
 func (ix *Index) defect(path, ref, format string, args ...any) {
@@ -256,10 +307,18 @@ func (ix *Index) text(root, dir, volume string, want []string) ([]*item, error) 
 			return nil, err
 		}
 		fm, body, ok := front(string(data))
-		if !ok || !inSections(fm["section"], want) {
+		if !ok {
 			continue
 		}
 		rel := filepath.ToSlash(filepath.Join("content", dir, f.Name()))
+		if sec := fm["section"]; sec != "" {
+			if _, dup := ix.secs[sec]; !dup {
+				ix.secs[sec] = secInfo{volume: volume, pages: pages(fm["book_pages"]), path: rel}
+			}
+		}
+		if !inSections(fm["section"], want) {
+			continue
+		}
 		out = append(out, ix.items(rel, volume, fm, body)...)
 	}
 	return out, nil
@@ -297,7 +356,7 @@ func (ix *Index) items(rel, volume string, fm map[string]string, body string) []
 			}
 			letters[ref] = true
 			kind := strings.ToLower(word)
-			if word == "Lemma" || word == "Corollary" {
+			if word == "Lemma" || word == "Corollary" || word == "Law" {
 				kind = "theorem"
 			}
 			add(&blueprint.Node{Ref: ref, Kind: kind, Letter: letter, Title: ref})
@@ -325,6 +384,41 @@ func (ix *Index) items(rel, volume string, fm map[string]string, body string) []
 		ix.defect(rel, "", "the equations %s of Section %s have no number marker in the text; the nodes are made from the numbering", strings.Join(lost, ", "), sec)
 	}
 	return out
+}
+
+// unnumbered makes a node for each item of the list of the items that the book does not number. The section must have a file in the book. The node has the volume and the pages of the section file, and the title, the summary and the uses of the list.
+func (ix *Index) unnumbered(opt Options) ([]*item, error) {
+	var out []*item
+	path := opt.UnnumberedPath
+	if path == "" {
+		path = "blueprint/unnumbered.yaml"
+	}
+	for i, u := range opt.Unnumbered {
+		m := UnnumberedRE.FindStringSubmatch(u.Ref)
+		if m == nil {
+			return nil, fmt.Errorf("%s: item %d: the reference %q is not <section>-<short kind>-<name> with a short kind def, thm, anal or ex (spec 07.5)", path, i+1, u.Ref)
+		}
+		if strings.TrimSpace(u.Title) == "" {
+			return nil, fmt.Errorf("%s: %s has no title", path, u.Ref)
+		}
+		sec := m[1]
+		info, ok := ix.secs[sec]
+		if !ok {
+			return nil, fmt.Errorf("%s: %s: the book has no file for Section %s", path, u.Ref, sec)
+		}
+		n := &blueprint.Node{
+			Ref:      u.Ref,
+			Kind:     ShortKinds[m[2]],
+			Title:    u.Title,
+			Volume:   info.volume,
+			Section:  sec,
+			Pages:    info.pages,
+			Printing: Printings[info.volume],
+			Summary:  u.Summary,
+		}
+		out = append(out, &item{node: n, path: path, uses: u.Uses})
+	}
+	return out, nil
 }
 
 // front splits a Markdown file into its front matter, as a map of strings, and its body.
@@ -421,6 +515,7 @@ func (ix *Index) merge(items []*item, old []*blueprint.Node) {
 		m.File, m.Status, m.Why, m.UsedBy = "", "", "", nil
 		fill(&m.Kind, n.Kind)
 		fill(&m.Title, n.Title)
+		fill(&m.Summary, n.Summary)
 		fill(&m.Volume, n.Volume)
 		fill(&m.Section, n.Section)
 		if m.Number == 0 {

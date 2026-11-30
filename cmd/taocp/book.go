@@ -26,13 +26,14 @@ func runBook(args []string, stdout, stderr io.Writer) error {
 	return fmt.Errorf("%w: unknown subcommand %q; use index", errUsage, args[0])
 }
 
-// bookIndex reads the private book repository and writes one node per exercise, and per text item of the sections of -text, into the map of the content repository. It writes no text of the book. It prints each defect of the corpus with the path of its file to stderr.
+// bookIndex reads the private book repository and writes one node per exercise, per text item of the sections of -text, and per item of the list of the items that the book does not number, into the map of the content repository. It writes no text of the book. It prints each defect of the corpus with the path of its file to stderr.
 func bookIndex(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("taocp book index", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	root := fs.String("book", "../taocp-book", "the root of the private book repository")
 	content := fs.String("content", ".", "the root of the content repository")
 	text := fs.String("text", "1.1,1.2", "the sections whose equations, algorithms and theorems are indexed, with their subsections, separated by commas; none for no text item")
+	unnumbered := fs.String("unnumbered", "", "the list of the items that the book does not number (spec 07.5); the default is blueprint/unnumbered.yaml of -content")
 	dry := fs.Bool("n", false, "print the counts and the defects, and write nothing")
 	if err := parse(fs, args); err != nil {
 		return err
@@ -49,6 +50,14 @@ func bookIndex(args []string, stdout, stderr io.Writer) error {
 			opt.Text = append(opt.Text, strings.TrimSpace(s))
 		}
 	}
+	if *unnumbered == "" {
+		*unnumbered = filepath.Join(*content, "blueprint", "unnumbered.yaml")
+	}
+	list, err := book.LoadUnnumbered(*unnumbered)
+	if err != nil {
+		return err
+	}
+	opt.Unnumbered, opt.UnnumberedPath = list, *unnumbered
 	p, err := blueprint.Load(*content)
 	if err != nil {
 		return err

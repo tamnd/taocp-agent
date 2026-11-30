@@ -44,17 +44,17 @@ const lean = `{"commit": "abc1234", "toolchain": "leanprover/lean4:v4.36.0", "ma
 func TestStatus(t *testing.T) {
 	root := write(t, map[string]string{
 		"blueprint/nodes/TA00000001.yaml": node("TA00000001", "1.2.1-1", "exercise", ""),
-		"blueprint/nodes/TA00000002.yaml": node("TA00000002", "1.2.1-2", "exercise", "exkind: K2\n"),
+		"blueprint/nodes/TA00000002.yaml": node("TA00000002", "1.2.1-2", "exercise", "exkind: K2\naccepted: {exkind: K2, by: [a]}\n"),
 		"blueprint/nodes/TA00000003.yaml": node("TA00000003", "Algorithm 1.2.1E", "definition", "lean:\n  problem: A.def\n"),
-		"blueprint/nodes/TA00000004.yaml": node("TA00000004", "1.2.1-4", "exercise", "exkind: K3\nuses: [TA00000003]\nlean:\n  problem: A.thm\n  solution: A.pf\n"),
-		"blueprint/nodes/TA00000005.yaml": node("TA00000005", "1.2.1-5", "exercise", "exkind: K3\nlean:\n  problem: B.thm\n  solution: B.pf\n"),
-		"blueprint/nodes/TA00000006.yaml": node("TA00000006", "1.2.1-6", "exercise", "exkind: K5\nlean:\n  problem: C.thm\n  solution: C.pf\n"),
-		"blueprint/nodes/TA00000007.yaml": node("TA00000007", "1.2.1-7", "exercise", "exkind: K3\nuses: [TA00000005]\nlean:\n  problem: D.thm\n  solution: D.pf\n"),
-		"blueprint/nodes/TA00000008.yaml": node("TA00000008", "1.2.1-8", "exercise", "exkind: K3\nlean:\n  problem: F.thm\n  negation: E.neg\n"),
-		"blueprint/nodes/TA00000009.yaml": node("TA00000009", "1.2.1-9", "exercise", "exkind: K9\nlean:\n  problem: F.thm\n"),
-		"blueprint/nodes/TA0000000A.yaml": node("TA0000000A", "1.2.1-10", "exercise", "exkind: informal\n"),
-		"blueprint/nodes/TA0000000B.yaml": node("TA0000000B", "1.2.1-11", "exercise", "exkind: K3\nlean:\n  problem: F.thm\n"),
-		"blueprint/nodes/TA0000000C.yaml": node("TA0000000C", "1.2.1-12", "exercise", "exkind: K3\nlean:\n  problem: G.thm\n"),
+		"blueprint/nodes/TA00000004.yaml": node("TA00000004", "1.2.1-4", "exercise", "exkind: K3\naccepted: {exkind: K3, by: [a]}\nuses: [TA00000003]\nlean:\n  problem: A.thm\n  solution: A.pf\n"),
+		"blueprint/nodes/TA00000005.yaml": node("TA00000005", "1.2.1-5", "exercise", "exkind: K3\naccepted: {exkind: K3, by: [a]}\nlean:\n  problem: B.thm\n  solution: B.pf\n"),
+		"blueprint/nodes/TA00000006.yaml": node("TA00000006", "1.2.1-6", "exercise", "exkind: K5\naccepted: {exkind: K5, by: [a]}\nlean:\n  problem: C.thm\n  solution: C.pf\n"),
+		"blueprint/nodes/TA00000007.yaml": node("TA00000007", "1.2.1-7", "exercise", "exkind: K3\naccepted: {exkind: K3, by: [a]}\nuses: [TA00000005]\nlean:\n  problem: D.thm\n  solution: D.pf\n"),
+		"blueprint/nodes/TA00000008.yaml": node("TA00000008", "1.2.1-8", "exercise", "exkind: K3\naccepted: {exkind: K3, by: [a]}\nlean:\n  problem: F.thm\n  negation: E.neg\n"),
+		"blueprint/nodes/TA00000009.yaml": node("TA00000009", "1.2.1-9", "exercise", "exkind: K9\naccepted: {exkind: K9, by: [a]}\nlean:\n  problem: F.thm\n"),
+		"blueprint/nodes/TA0000000A.yaml": node("TA0000000A", "1.2.1-10", "exercise", "exkind: informal\naccepted: {exkind: informal, by: [a, b]}\n"),
+		"blueprint/nodes/TA0000000B.yaml": node("TA0000000B", "1.2.1-11", "exercise", "exkind: K3\naccepted: {exkind: K3, by: [a]}\nlean:\n  problem: F.thm\n"),
+		"blueprint/nodes/TA0000000C.yaml": node("TA0000000C", "1.2.1-12", "exercise", "exkind: K3\naccepted: {exkind: K3, by: [a]}\nlean:\n  problem: G.thm\n"),
 		"records/lean.json":               lean,
 	})
 	p, err := Load(root)
@@ -95,7 +95,7 @@ func TestCheck(t *testing.T) {
 	root := write(t, map[string]string{
 		"blueprint/nodes/TA00000001.yaml": node("TA00000001", "1.2.1-1", "exercise", "uses: [TA00000002]\nrating: M91\n"),
 		"blueprint/nodes/TA00000002.yaml": node("TA00000002", "1.2.1-2", "exercise", "uses: [TA00000001, TAZZZZZZZZ]\nrating_raw: \"2\\\\dagger\"\n"),
-		"blueprint/nodes/TA00000003.yaml": node("TA00000003", "1.2.1-2", "lemmas", "exkind: K3\nsummary: One. Two. Three.\npages: \"12–13\"\n"),
+		"blueprint/nodes/TA00000003.yaml": node("TA00000003", "1.2.1-2", "lemmas", "exkind: K3\naccepted: {exkind: K3, by: [a]}\nsummary: One. Two. Three.\npages: \"12–13\"\n"),
 		"blueprint/nodes/TAbad.yaml":      "tag: TAbad\nref: x\nkind: exercise\ntitle: t\nvolume: \"5\"\nsection: \"1.2.1\"\n",
 	})
 	p, err := Load(root)
@@ -171,5 +171,43 @@ func TestDecl(t *testing.T) {
 	}
 	if !(Decl{Axioms: []string{"sorryAx"}}).Sorry() {
 		t.Error("sorryAx is not a sorry")
+	}
+}
+
+func TestCheckClassification(t *testing.T) {
+	root := write(t, map[string]string{
+		"blueprint/nodes/TA00000001.yaml": node("TA00000001", "1.2.1-1", "exercise", "proposal: {exkind: K3, reason: A value., by: classifier@1 m, date: 2026-11-30}\n"),
+		"blueprint/nodes/TA00000002.yaml": node("TA00000002", "1.2.1-2", "exercise", "exkind: K3\n"),
+		"blueprint/nodes/TA00000003.yaml": node("TA00000003", "1.2.1-3", "exercise", "exkind: informal\naccepted: {exkind: informal, by: [a]}\n"),
+		"blueprint/nodes/TA00000004.yaml": node("TA00000004", "1.2.1-4", "exercise", "accepted: {exkind: K1, by: [a]}\n"),
+		"blueprint/nodes/TA00000005.yaml": node("TA00000005", "1.2.1-5", "exercise", "proposal: {exkind: K10, reason: \"\", by: x, date: d}\n"),
+		"blueprint/nodes/TA00000006.yaml": node("TA00000006", "1.2.1-6", "exercise", "accepted: {exkind: informal, by: [a]}\nproposal: {exkind: informal, reason: No formal content., by: x, date: d}\n"),
+		"blueprint/nodes/TA00000007.yaml": node("TA00000007", "1.2.1-(1)", "equation", "proposal: {exkind: K1, reason: r, by: x, date: d}\n"),
+	})
+	p, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	probs := p.Check()
+	all := strings.Join(probs, "\n")
+	for _, want := range []string{
+		"TA00000002.yaml: the exkind K3 has no person who accepted it",
+		"TA00000003.yaml: the exkind informal needs 2 people who accept it; it has 1",
+		"TA00000004.yaml: the kind K1 is accepted, and the exkind is empty",
+		"TA00000005.yaml: the proposal \"K10\" is not one of",
+		"TA00000005.yaml: the proposal needs a reason",
+		"TA00000007.yaml: only an exercise has a proposal",
+	} {
+		if !strings.Contains(all, want) {
+			t.Errorf("Check does not say %q. It says:\n%s", want, all)
+		}
+	}
+	for _, s := range probs {
+		if strings.Contains(s, "TA00000001.yaml") || strings.Contains(s, "TA00000006.yaml") {
+			t.Errorf("a good node has a problem: %s", s)
+		}
+	}
+	if n := p.Node("TA00000001"); n.Status != Unclassified {
+		t.Errorf("a proposal is not a kind: the status is %s", n.Status)
 	}
 }

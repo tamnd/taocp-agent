@@ -20,7 +20,7 @@ func content(t *testing.T) string {
 		"blueprint/routes.yaml":           "routes:\n  - id: R1\n    title: Foundations\n    weight: 1.0\n    scope: The notation.\n    exit: S1\n",
 		"blueprint/nodes/TA00000001.yaml": "tag: TA00000001\nref: Algorithm 1.2.1E\nkind: algorithm\ntitle: Algorithm 1.2.1E\nvolume: 1\nsection: \"1.2.1\"\nroute: R1\n",
 		"blueprint/nodes/TA00000002.yaml": "tag: TA00000002\nref: \"1.2.1-1\"\nkind: exercise\ntitle: Exercise 1.2.1-1\nvolume: 1\nsection: \"1.2.1\"\nnumber: 1\nrating: \"10\"\nrecommended: true\nsummary: A sum of the first $n$ odd numbers.\nuses: [TA00000001]\nlean:\n  problem: TAOCP.S1_2_1.Ex1\n",
-		"blueprint/nodes/TA00000003.yaml": "tag: TA00000003\nref: MPR-1\nkind: exercise\ntitle: Exercise MPR-1\nvolume: 4B\nsection: MPR\nnumber: 1\nrating_raw: HM2x\nflags: [rating-check]\n",
+		"blueprint/nodes/TA00000003.yaml": "tag: TA00000003\nref: MPR-1\nkind: exercise\ntitle: Exercise MPR-1\nvolume: 4B\nsection: MPR\nnumber: 1\nrating_raw: HM2x\nflags: [rating-check]\nproposal: {exkind: K3, reason: It asks for a value., by: classifier@1 m, date: 2026-11-30}\n",
 	}
 	for _, name := range []string{"learn", "handbook", "code", "agent"} {
 		files["site/"+name+".md"] = "---\ntitle: " + name + "\nlead: The page " + name + ".\n---\nText.\n"
@@ -64,7 +64,7 @@ func TestBuild(t *testing.T) {
 		"map/index.html":             "Foundations",
 		"node/TA00000002/index.html": "TAOCP.S1_2_1.Ex1",
 		"node/TA00000002/index.md":   "A sum of the first $n$ odd numbers.",
-		"node/TA00000003/index.html": "not read yet",
+		"node/TA00000003/index.html": "K3 proposed, not accepted yet",
 		"trust/index.html":           "Q10.",
 		"about/index.html":           "<math",
 		"404.html":                   "Page not found",
@@ -75,6 +75,9 @@ func TestBuild(t *testing.T) {
 		if got := read(name); !strings.Contains(got, want) {
 			t.Errorf("%s does not have %q", name, want)
 		}
+	}
+	if !strings.Contains(read("node/TA00000003/index.html"), "not read yet") {
+		t.Error("a rating that is not read has no note")
 	}
 	if _, err := os.Stat(filepath.Join(out, "node", "TA00000001", "index.md")); err == nil {
 		t.Error("a node with no summary has a Markdown copy")

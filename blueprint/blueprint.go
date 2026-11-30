@@ -88,13 +88,38 @@ type External struct {
 	Decl   string `yaml:"decl,omitempty" json:"decl,omitempty"`
 }
 
+// Proposal is the kind of an exercise that the classifier role proposes, spec 06.3 and 10.3. It is never the kind of the node: the kind is ExKind, and only a person sets it (Accepted).
+type Proposal struct {
+	ExKind string `yaml:"exkind" json:"exkind"`
+	Parts  int    `yaml:"parts,omitempty" json:"parts,omitempty"` // the number of parts when the exercise splits (06.3); 0 or 1 means no split
+	Reason string `yaml:"reason" json:"reason"`                   // one or two sentences in the words of the project
+	By     string `yaml:"by" json:"by"`                           // the role, the version of its prompt and the model, such as classifier@1 claude-opus-5-5
+	Date   string `yaml:"date" json:"date"`
+}
+
+// Accepted records the people who accepted the kind of an exercise. The kind is ExKind when one person accepted it, or two people for informal (06.3).
+type Accepted struct {
+	ExKind string   `yaml:"exkind" json:"exkind"`
+	By     []string `yaml:"by" json:"by"`
+}
+
+// Need is the number of people who must accept the kind k.
+func Need(k string) int {
+	if k == "informal" {
+		return 2
+	}
+	return 1
+}
+
 // Node is one node of the map, one file of blueprint/nodes/.
 type Node struct {
 	Tag         string            `yaml:"tag" json:"tag"`
 	Ref         string            `yaml:"ref" json:"ref"`                             // the book reference, for example 1.2.6-42, spec 07.5
 	Aliases     []string          `yaml:"aliases,omitempty" json:"aliases,omitempty"` // the old references, after a renumbering
 	Kind        string            `yaml:"kind" json:"kind"`
-	ExKind      string            `yaml:"exkind,omitempty" json:"exkind,omitempty"`
+	ExKind      string            `yaml:"exkind,omitempty" json:"exkind,omitempty"`     // the kind that people accepted; see Accepted
+	Proposal    *Proposal         `yaml:"proposal,omitempty" json:"proposal,omitempty"` // the kind that the classifier proposes, not accepted
+	Accepted    *Accepted         `yaml:"accepted,omitempty" json:"accepted,omitempty"`
 	Title       string            `yaml:"title" json:"title"` // in the words of the project, never the text of the book
 	Volume      string            `yaml:"volume" json:"volume"`
 	Section     string            `yaml:"section" json:"section"`
@@ -497,6 +522,36 @@ func (p *Project) Check() []string {
 		}
 		if n.ExKind != "" && n.Kind != "exercise" && n.Kind != "exercise-part" {
 			bad(f, "only an exercise has an exkind")
+		}
+		if (n.Proposal != nil || n.Accepted != nil) && n.Kind != "exercise" && n.Kind != "exercise-part" {
+			bad(f, "only an exercise has a proposal or an accepted kind")
+		}
+		if q := n.Proposal; q != nil {
+			if !contains(ExKinds, q.ExKind) {
+				bad(f, "the proposal %q is not one of %s", q.ExKind, strings.Join(ExKinds, ", "))
+			}
+			if strings.TrimSpace(q.Reason) == "" || q.By == "" || q.Date == "" {
+				bad(f, "the proposal needs a reason, a by and a date")
+			}
+			if strings.ContainsAny(q.Reason, "–—") {
+				bad(f, "the reason of the proposal has an en dash or an em dash")
+			}
+		}
+		if a := n.Accepted; a != nil {
+			if !contains(ExKinds, a.ExKind) {
+				bad(f, "the accepted kind %q is not one of %s", a.ExKind, strings.Join(ExKinds, ", "))
+			}
+			if len(a.By) == 0 {
+				bad(f, "the accepted kind has no name")
+			}
+		}
+		switch {
+		case n.ExKind != "" && (n.Accepted == nil || n.Accepted.ExKind != n.ExKind):
+			bad(f, "the exkind %s has no person who accepted it (accepted)", n.ExKind)
+		case n.ExKind != "" && len(n.Accepted.By) < Need(n.ExKind):
+			bad(f, "the exkind %s needs %d people who accept it; it has %d", n.ExKind, Need(n.ExKind), len(n.Accepted.By))
+		case n.ExKind == "" && n.Accepted != nil && len(n.Accepted.By) >= Need(n.Accepted.ExKind):
+			bad(f, "the kind %s is accepted, and the exkind is empty", n.Accepted.ExKind)
 		}
 		if strings.TrimSpace(n.Title) == "" {
 			bad(f, "the node has no title")

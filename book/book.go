@@ -606,3 +606,21 @@ func Marshal(n *blueprint.Node) ([]byte, error) {
 	}
 	return b.Bytes(), nil
 }
+
+// Texts returns the private text of each exercise of the sections in want, with their subsections, by reference. The text is for a role that reads the book on the machine of the run (spec 14.6). It never goes into the map.
+func Texts(root string, want []string) (map[string]string, error) {
+	ix := &Index{secs: map[string]secInfo{}}
+	out := map[string]string{}
+	for _, d := range Dirs {
+		items, err := ix.exercises(root, d.Dir, d.Volume)
+		if err != nil {
+			return nil, err
+		}
+		for _, it := range items {
+			if inSections(it.node.Section, want) {
+				out[it.node.Ref] = it.text
+			}
+		}
+	}
+	return out, nil
+}

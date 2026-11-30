@@ -16,6 +16,7 @@
   <tr><th scope="row">Reference</th><td>{{$n.Ref}}{{with $n.Aliases}} <span class="sub">formerly {{join . ", "}}</span>{{end}}</td></tr>
   <tr><th scope="row">Place</th><td><a href="{{sectionURL $n.Section}}">{{.Node.Section}}</a> of Volume {{$n.Volume}}{{with $n.Pages}}, pages {{.}}{{end}}</td></tr>
   {{if or $n.Rating $n.RatingRaw}}<tr><th scope="row">Rating</th><td>{{if $n.Rating}}{{$n.Rating}}{{else}}not read yet <span class="sub">the corpus has {{$n.RatingRaw}}</span>{{end}}{{if $n.Recommended}} · recommended{{end}}</td></tr>{{end}}
+  {{if $n.ExKind}}<tr><th scope="row">Kind of exercise</th><td>{{$n.ExKind}}{{with $n.Accepted}} <span class="sub">accepted by {{join .By ", "}}</span>{{end}}</td></tr>{{else}}{{with $n.Proposal}}<tr><th scope="row">Kind of exercise</th><td>{{.ExKind}} proposed, not accepted yet{{if gt .Parts 1}}, in {{.Parts}} parts{{end}} <span class="sub">{{.Reason}} ({{.By}}, {{.Date}})</span></td></tr>{{end}}{{end}}
   {{with $n.Printing}}<tr><th scope="row">Printing</th><td>{{.}}</td></tr>{{end}}
   {{with $n.Flags}}<tr><th scope="row">Flags</th><td>{{join . ", "}}</td></tr>{{end}}
   </tbody>

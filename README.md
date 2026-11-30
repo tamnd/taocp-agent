@@ -25,6 +25,7 @@ taocp status -section 1.2.6    # the status of each node of a section
 taocp index -lean lean.json    # copy the record of the Lean build to records/lean.json
 taocp site build -out public   # build the site, then check it
 taocp site serve -dir public   # serve the built site on 127.0.0.1:8080
+taocp guard check -data guard/shingles.bin docs   # look for book text, with the key in TAOCP_GUARD_KEY
 ```
 
 The status of a node is computed from `records/lean.json` and `records/fidelity.json`. Nobody writes it by hand.
@@ -33,7 +34,7 @@ The exit codes are 0 for success, 1 for a failed check or a failed run, 2 for a 
 
 ## The book text stays private
 
-The book is in the private repository `tamnd/taocp-book`. Only the commands `taocp book` read it, and they write only references, ratings, markers and edges into the public tree. No public repository of the project holds text of the book.
+The book is in the private repository `tamnd/taocp-book`. Only the commands `taocp book` read it, and they write only references, ratings, markers and edges into the public tree. No public repository of the project holds text of the book. The leak guard checks this: `taocp guard build` runs on the machine of the owner and writes `guard/shingles.bin` of `tamnd/taocp`, a list of keyed hashes of each run of 10 words of the book. The CI of each public repository runs `taocp guard check` on the changed files of a pull request. The key is a secret, so the list tells nothing about the text.
 
 ## Develop
 

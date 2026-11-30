@@ -35,7 +35,7 @@ func commands() []command {
 		{name: "index", summary: "check the record of the Lean build and copy it to records/lean.json", run: runIndex},
 		{name: "status", summary: "print the status of each node, from the record of the Lean build", run: runStatus},
 		{name: "site", summary: "build, check or serve the site", run: runSite},
-		{name: "guard", summary: "build the hashes of the book text, or check files for book text", milestone: "S0"},
+		{name: "guard", summary: "build the hashes of the book text, or check files for book text", run: runGuard},
 		{name: "classify", summary: "list the exercises that wait for a kind, or accept a kind", milestone: "S1"},
 		{name: "fidelity", summary: "run the fidelity checks F1 to F5 of a section, or sign F6", milestone: "S1"},
 		{name: "queue", summary: "print the work queue of a role, with the reason for each rank", milestone: "S1"},

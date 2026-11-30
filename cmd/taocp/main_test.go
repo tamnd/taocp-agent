@@ -18,6 +18,12 @@ func TestExitCodes(t *testing.T) {
 		{[]string{"version", "x"}, 2, ""},
 		{[]string{"nothing"}, 2, ""},
 		{[]string{"bench"}, 3, ""},
+		{[]string{"site"}, 2, ""},
+		{[]string{"site", "nothing"}, 2, ""},
+		{[]string{"status", "-only", "done"}, 2, ""},
+		{[]string{"index", "-content", "."}, 2, ""},
+		{[]string{"check", "-content", "no-such-dir"}, 1, ""},
+		{[]string{"check", "x"}, 2, ""},
 	} {
 		var out, errb bytes.Buffer
 		if got := run(tc.args, &out, &errb); got != tc.code {

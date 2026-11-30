@@ -1,0 +1,32 @@
+{{define "map"}}
+<article class="node">
+{{template "trail" .}}
+{{template "head" .}}
+{{template "counts" .Site}}
+<h2>By kind</h2>
+<ul class="counts">
+  {{range .Map.Kinds}}<li><span class="n">{{num .N}}</span> <span class="mark">{{.Status}}</span></li>
+  {{end}}
+</ul>
+<h2>By volume</h2>
+<table class="map">
+  <thead><tr><th scope="col">Volume</th>{{template "progresshead"}}</tr></thead>
+  <tbody>
+  {{range .Map.Volumes}}<tr><td><a href="{{.URL}}">{{.Volume}}</a></td>{{template "progress" .Progress}}</tr>
+  {{end}}
+  </tbody>
+</table>
+{{with .Map.Routes}}<h2>By route</h2>
+<table class="map">
+  <thead><tr><th scope="col">Route</th><th scope="col">Title</th><th scope="col">Nodes</th></tr></thead>
+  <tbody>
+  {{range .}}<tr><td>{{.Route.ID}}</td><td>{{.Route.Title}}</td><td>{{num .Nodes}}</td></tr>
+  {{end}}
+  </tbody>
+</table>{{end}}
+<div class="prose">
+{{.Body}}
+</div>
+{{template "foot" .}}
+</article>
+{{end}}

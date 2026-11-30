@@ -1,0 +1,14 @@
+{{define "volume"}}
+<article class="node">
+{{template "trail" .}}
+{{template "head" .}}
+{{if not .Volume.Sections}}<p>The map has no node of this volume yet.</p>{{else}}<table class="map">
+  <thead><tr><th scope="col">Section</th>{{template "progresshead"}}</tr></thead>
+  <tbody>
+  {{range .Volume.Sections}}<tr><td><a href="{{.URL}}">{{.Section}}</a></td>{{template "progress" .Progress}}</tr>
+  {{end}}
+  </tbody>
+</table>{{end}}
+<p class="page-foot">The data is <a href="{{url "api/nodes.json"}}">api/nodes.json</a>. Something is wrong? <a href="{{$.Site.ContentRepo}}/issues/new">Report it</a>.</p>
+</article>
+{{end}}

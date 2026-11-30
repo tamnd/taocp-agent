@@ -1,0 +1,37 @@
+{{define "node"}}{{$n := .Node.Node}}
+<article class="node">
+{{template "trail" .}}
+<div class="with-side">
+<div class="main-col">
+<header class="node-head">
+  <p class="eyebrow">{{$n.Kind}}{{with $n.ExKind}} · {{.}}{{end}} · Volume {{$n.Volume}} · {{$n.Ref}} · <code>{{$n.Tag}}</code></p>
+  <h1>{{.Title}}</h1>
+  <p><span class="mark {{mark $n.Status}}" title="{{$n.Why}}">{{$n.Status}}</span> <span class="muted small">{{$n.Why}}</span></p>
+</header>
+{{with .Node.Summary}}<div class="prose statement">
+{{.}}
+</div>{{end}}
+<table class="checks facts">
+  <tbody>
+  <tr><th scope="row">Reference</th><td>{{$n.Ref}}{{with $n.Aliases}} <span class="sub">formerly {{join . ", "}}</span>{{end}}</td></tr>
+  <tr><th scope="row">Place</th><td><a href="{{sectionURL $n.Section}}">{{.Node.Section}}</a> of Volume {{$n.Volume}}{{with $n.Pages}}, pages {{.}}{{end}}</td></tr>
+  {{if or $n.Rating $n.RatingRaw}}<tr><th scope="row">Rating</th><td>{{if $n.Rating}}{{$n.Rating}}{{else}}not read yet <span class="sub">the corpus has {{$n.RatingRaw}}</span>{{end}}{{if $n.Recommended}} · recommended{{end}}</td></tr>{{end}}
+  {{with $n.Printing}}<tr><th scope="row">Printing</th><td>{{.}}</td></tr>{{end}}
+  {{with $n.Flags}}<tr><th scope="row">Flags</th><td>{{join . ", "}}</td></tr>{{end}}
+  </tbody>
+</table>
+{{with .Node.Notes}}<h2>Notes</h2><div class="prose">{{.}}</div>{{end}}
+{{with .Node.Uses}}<h2>Uses</h2>{{template "nodelist" .}}{{end}}
+{{with .Node.Hyps}}<h2>Hypotheses</h2><p class="muted small">The proof takes these nodes as hypotheses. The result is proved modulo them.</p>{{template "nodelist" .}}{{end}}
+{{with .Node.UsedBy}}<h2>Used by</h2>{{template "nodelist" .}}{{end}}
+{{template "foot" .}}
+</div>
+<aside class="side" aria-label="Context">
+{{with .Node.Lean}}<section><h2>In Lean</h2><ul>{{range .}}<li><span class="small">{{.Role}}</span> <a href="{{.URL}}"><code>{{.Name}}</code></a>{{if .Found}}<span class="sub">axioms: {{.Axioms}}</span>{{else}}<span class="sub">not in the build yet</span>{{end}}</li>{{end}}</ul></section>{{else}}<section><h2>In Lean</h2><p class="small">Not stated in Lean yet.</p></section>{{end}}
+{{with .Node.Route}}<section><h2>Route</h2><p class="small">{{.ID}}. {{.Title}}</p></section>{{end}}
+{{with .Node.Handbook}}<section><h2>Handbook</h2><ul>{{range .}}<li><span class="small">{{.Name}}</span> {{.Value}}</li>{{end}}</ul></section>{{end}}
+{{with $n.External}}<section><h2>Elsewhere</h2><ul>{{range .}}<li>{{.Source}}{{with .ID}} {{.}}{{end}}{{with .Decl}} <code>{{.}}</code>{{end}}</li>{{end}}</ul></section>{{end}}
+</aside>
+</div>
+</article>
+{{end}}

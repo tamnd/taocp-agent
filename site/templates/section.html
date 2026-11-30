@@ -1,0 +1,27 @@
+{{define "section"}}{{$s := .BookSection}}
+<article class="node">
+{{template "trail" .}}
+<header class="node-head">
+  <p class="eyebrow">Volume {{$s.Volume}}</p>
+  <h1>{{.Title}}</h1>
+  <p class="lead">{{num $s.Progress.Nodes}} nodes, {{num $s.Progress.Exercises}} of them exercises. The page gives the reference, the rating and the status of each node. Read the text of each item in your copy of the book.</p>
+</header>
+{{with $s.Text}}<h2>The text</h2>
+<table class="map">
+  <thead><tr><th scope="col">Status</th><th scope="col">Item</th><th scope="col">Kind</th></tr></thead>
+  <tbody>
+  {{range .}}<tr><td><span class="mark {{mark .Status}}">{{.Status}}</span></td><td><a href="{{.URL}}">{{.Title}}</a> <code class="sub">{{.Tag}}</code></td><td>{{.Kind}}</td></tr>
+  {{end}}
+  </tbody>
+</table>{{end}}
+{{with $s.Exercises}}<h2>The exercises</h2>
+<table class="map">
+  <thead><tr><th scope="col">Status</th><th scope="col">Exercise</th><th scope="col">Rating</th><th scope="col">Kind</th></tr></thead>
+  <tbody>
+  {{range .}}<tr><td><span class="mark {{mark .Status}}">{{.Status}}</span></td><td><a href="{{.URL}}">{{.Ref}}</a>{{if .Recommended}} <span class="sub" title="recommended">recommended</span>{{end}}</td><td>{{.Rating}}</td><td>{{.ExKind}}</td></tr>
+  {{end}}
+  </tbody>
+</table>{{end}}
+<p class="page-foot">The data is <a href="{{url "api/nodes.json"}}">api/nodes.json</a>. Something is wrong? <a href="{{$.Site.ContentRepo}}/issues/new">Report it</a>.</p>
+</article>
+{{end}}

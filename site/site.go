@@ -73,6 +73,7 @@ var Menu = []MenuItem{
 	{Path: "book/", Section: "book", Question: "Which items of the book are stated and proved?", Text: "Book"},
 	{Path: "map/", Section: "map", Question: "What is stated and what is proved?", Text: "Map"},
 	{Path: "learn/", Section: "learn", Question: "Where do I start?", Text: "Learn"},
+	{Path: "solutions/", Section: "solutions", Question: "Which exercises have a written solution?", Text: "Solutions"},
 	{Path: "handbook/", Section: "handbook", Question: "Where are the explanations and the solutions?", Text: "Handbook"},
 	{Path: "code/", Section: "code", Question: "How is the Lean code built?", Text: "Code"},
 	{Path: "trust/", Section: "trust", Question: "What is checked?", Text: "Trust"},
@@ -159,6 +160,7 @@ type NodeLink struct {
 	Written                                            bool   // the handbook has a solution
 	DocStatus                                          string // the status of the solution: drafted, checked or reviewed
 	Stated                                             bool   // the Lean build has the statement
+	Marks                                              string // the markers of an exercise in short form
 	Number                                             int    // the number of an exercise
 	Letter                                             string
 }
@@ -198,6 +200,7 @@ type SectionData struct {
 	Text      []NodeLink // the definitions, theorems, algorithms, programs and equations
 	Exercises []NodeLink
 	Study     StudyCount
+	StudyURL  string // the study page of the section, or "" when it has none
 	Chapter   *HChapter
 }
 
@@ -270,6 +273,7 @@ type view struct {
 	Contents    []Heading
 	Ex          *ExData
 	Learn       *LearnData
+	Solutions   *SolutionsData
 	Study       *StudySection
 	ReadingPath *ReadingPath
 	Content     template.HTML
@@ -543,6 +547,11 @@ func (b *builder) book() []*VolumeData {
 			sd.Text = append(sd.Text, b.nodeLink(n.Tag))
 		}
 	}
+	for _, sd := range bySec {
+		if sd.Study.Total > 0 || sd.Chapter != nil {
+			sd.StudyURL = LearnURL(sd.Section)
+		}
+	}
 	return out
 }
 
@@ -615,6 +624,7 @@ func (b *builder) collect() error {
 	if err := b.learnViews(learnFront); err != nil {
 		return err
 	}
+	b.solutionsView()
 	b.add(&view{Path: "search/", Title: "Search", Description: "Search the nodes and the pages of taocp.", Section: "search", tmpl: "search"})
 	b.add(&view{Path: "404.html", Title: "Page not found", Description: "This page does not exist.", tmpl: "notfound"})
 	return b.unique()

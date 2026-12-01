@@ -4,6 +4,8 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ## Unreleased
 
+- `/learn/` has a study path for each volume of TAOCP, with the sections that have a written solution, the companion chapters, the number of written solutions and the section to start with; the page `/solutions/` lists the exercises with a written solution by volume and section, easiest first, with the rating, the markers and the kind, and the top menu links to it; the section table of a volume of the book has a column of written solutions and a link to the study page of each section.
+
 ## v0.0.9 - 2026-12-01
 
 ## v0.0.8 - 2026-12-01

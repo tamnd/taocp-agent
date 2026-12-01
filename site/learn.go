@@ -60,6 +60,7 @@ type StudySection struct {
 	Count     StudyCount
 	Exercises []NodeLink // from the lowest rating to the highest
 	Course    bool       // the section is in the one-semester course of spec 11.5
+	Starts    bool       // the section is where the study path of its volume starts
 	Prev      *StudySection
 	Next      *StudySection
 
@@ -73,6 +74,11 @@ type StudyVolume struct {
 	Sections []*StudySection
 	Count    StudyCount
 	Open     bool // the volume is shown open on the page
+
+	Ready    bool          // the volume has a written solution or a companion chapter
+	Chapters int           // the sections with a companion chapter
+	Solved   int           // the sections with a written solution
+	Start    *StudySection // the first section with a written solution, or with a companion chapter
 }
 
 // PathStep is a step of a reading path: a volume of the handbook and some of its chapters.
@@ -257,10 +263,37 @@ func (b *builder) studySections() []*StudyVolume {
 				}
 			}
 			sv.Count.plus(st.Count)
+			if st.Chapter != nil {
+				sv.Chapters++
+			}
+			if st.Count.Written > 0 {
+				sv.Solved++
+			}
 			if prev != nil {
 				prev.Next, st.Prev = st, prev
 			}
 			prev = st
+		}
+	}
+	for _, sv := range out {
+		sv.Ready = sv.Count.Written > 0 || sv.Chapters > 0
+		sv.Open = sv.Ready
+		for _, st := range sv.Sections {
+			if st.Count.Written > 0 {
+				sv.Start = st
+				break
+			}
+		}
+		if sv.Start == nil {
+			for _, st := range sv.Sections {
+				if st.Chapter != nil {
+					sv.Start = st
+					break
+				}
+			}
+		}
+		if sv.Start != nil {
+			sv.Start.Starts = true
 		}
 	}
 	return out

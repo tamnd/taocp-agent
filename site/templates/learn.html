@@ -28,14 +28,14 @@
   <thead><tr><th scope="col">Volume</th><th scope="col">Sections with a written solution</th><th scope="col">Written solutions</th><th scope="col">Companion chapters</th><th scope="col">Start here</th></tr></thead>
   <tbody>{{range $l.Volumes}}<tr><td>{{if .Sections}}<a href="#vol{{lower .Volume}}">Volume {{.Volume}}</a>{{else}}Volume {{.Volume}}{{end}}. {{.Title}}</td>
   <td>{{.Solved}} of {{len .Sections}}</td><td>{{num .Count.Written}} of {{num .Count.Total}} ({{percent .Count.Written .Count.Total}})</td><td>{{.Chapters}}</td>
-  <td>{{with .Start}}<a href="{{.URL}}">{{.Section}}</a>{{else}}<span class="muted">not ready yet</span>{{end}}</td></tr>
+  <td>{{with .Start}}<a href="{{.URL}}">{{label .Section}}</a>{{else}}<span class="muted">not ready yet</span>{{end}}</td></tr>
   {{end}}</tbody>
 </table>
 {{range $l.Volumes}}{{if .Sections}}<section id="vol{{lower .Volume}}">
 <details{{if .Open}} open{{end}}><summary><h3>Volume {{.Volume}}. {{.Title}}</h3> <span class="sub">{{len .Sections}} sections, {{num .Count.Total}} exercises, {{num .Count.Written}} written, {{num .Count.Proved}} proved in Lean</span></summary>
 <table class="map">
   <thead><tr><th scope="col">Section</th><th scope="col">Companion chapter</th><th scope="col">Exercises</th><th scope="col">Written</th><th scope="col">Stated</th><th scope="col">Proved</th></tr></thead>
-  <tbody>{{range .Sections}}<tr><td><a href="{{.URL}}">{{.Section}}</a>{{if .Course}} <span class="sub">course</span>{{end}}{{if .Starts}} <span class="sub">start here</span>{{end}}</td><td>{{with .Chapter}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<span class="muted">not written yet</span>{{end}}</td><td>{{num .Count.Total}}</td><td>{{if .Count.Written}}<a href="{{url "solutions/"}}#s-{{.Section}}">{{num .Count.Written}}</a>{{else}}0{{end}}</td><td>{{num .Count.Stated}}</td><td>{{num .Count.Proved}}</td></tr>
+  <tbody>{{range .Sections}}<tr><td><a href="{{.URL}}">{{label .Section}}</a>{{if .Course}} <span class="sub">course</span>{{end}}{{if .Starts}} <span class="sub">start here</span>{{end}}</td><td>{{with .Chapter}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<span class="muted">not written yet</span>{{end}}</td><td>{{num .Count.Total}}</td><td>{{if .Count.Written}}<a href="{{url "solutions/"}}#s-{{.Section}}">{{num .Count.Written}}</a>{{else}}0{{end}}</td><td>{{num .Count.Stated}}</td><td>{{num .Count.Proved}}</td></tr>
   {{end}}</tbody>
 </table>
 </details>
@@ -68,16 +68,16 @@
 <ul>{{range .}}<li>{{template "prereq" .}}</li>
 {{end}}</ul>{{else}}<p>{{if $s.Chapter}}The companion chapter names nothing to read first.{{else}}The handbook has no chapter for this section yet, so it names nothing to read first.{{end}}</p>{{end}}
 <h2>2. Read the section</h2>
-<p>Read Section {{$s.Section}} in your copy of the book.{{with $s.Chapter}} Then read the companion chapter <a href="{{.URL}}">{{.Title}}</a>{{if .Draft}} (a draft){{end}}: it explains each item in the words of the handbook, with examples and proofs.{{else}} The companion chapter is not written yet.{{end}}{{with $s.BookURL}} <a href="{{.}}">The items of the section and their status</a>.{{end}}</p>
+<p>Read {{title $s.Section}} in your copy of the book.{{with $s.Chapter}} Then read the companion chapter <a href="{{.URL}}">{{.Title}}</a>{{if .Draft}} (a draft){{end}}: it explains each item in the words of the handbook, with examples and proofs.{{else}} The companion chapter is not written yet.{{end}}{{with $s.BookURL}} <a href="{{.}}">The items of the section and their status</a>.{{end}}</p>
 <h2>3. Work the exercises</h2>
 {{with $s.Guide}}<div class="prose">{{.}}</div>
 <p class="muted small">From the Solutions volume of the handbook. <a href="{{$s.GuideURL}}">The source</a>.</p>{{end}}
 {{if $s.Exercises}}<p>The list starts with the lowest rating. Try each exercise on paper first. Its page has the hints one at a time, the solution behind a click, and the Lean status.</p>
 {{template "extable" $s.Exercises}}{{else}}<p>The map has no exercise of this section.</p>{{end}}
 <nav class="pager" aria-label="Sections">
-  {{with $s.Prev}}<a rel="prev" href="{{.URL}}">Previous: {{.Section}}</a>{{end}}
+  {{with $s.Prev}}<a rel="prev" href="{{.URL}}">Previous: {{label .Section}}</a>{{end}}
   <a href="{{url "learn/"}}#vol{{lower $s.Volume}}">All sections</a>
-  {{with $s.Next}}<a rel="next" href="{{.URL}}">Next: {{.Section}}</a>{{end}}
+  {{with $s.Next}}<a rel="next" href="{{.URL}}">Next: {{label .Section}}</a>{{end}}
 </nav>
 <p class="page-foot">Something is wrong? <a href="{{$.Site.ContentRepo}}/issues/new">Report it</a>.</p>
 </article>

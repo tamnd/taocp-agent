@@ -1,0 +1,27 @@
+{{define "solutions"}}{{$d := .Solutions}}
+<article class="node">
+{{template "trail" .}}
+{{template "head" .}}
+<div class="prose">
+<p>This page lists the exercises that have a written solution in the handbook. In each section the easiest exercise comes first. Each link goes to the page of the exercise, with the hints one at a time and the solution behind a click. Try the exercise on paper first.</p>
+<p>The page has {{num $d.Written}} written solutions, out of {{num $d.Total}} exercises in the map. <a href="{{url "learn/"}}">Learn</a> shows where to start in each volume. A section with no written solution is not listed here, but its study page lists its exercises.</p>
+<p><strong>Markers.</strong> M is an exercise with more mathematics than programming. HM needs higher mathematics. The arrowhead marks an exercise that Knuth recommends. The kind is the code of the exercise, such as K3. A solution that is checked or reviewed says so.</p>
+</div>
+<ul>{{range $d.Volumes}}<li><a href="#v{{lower .Volume}}">Volume {{.Volume}}. {{.Title}}</a>: {{num .Written}} written solutions in {{len .Sections}} sections</li>
+{{end}}</ul>
+{{range $d.Volumes}}<section id="v{{lower .Volume}}">
+<h2>Volume {{.Volume}}. {{.Title}}</h2>
+<p class="muted small">{{num .Written}} of {{num .Total}} exercises have a written solution.{{if .URL}} The source is <a href="{{.URL}}">the Solutions volume {{.Label}}</a>.{{end}}</p>
+{{range .Sections}}<h3 id="s-{{.Section}}">{{.Heading}} <span class="sub">{{num .Written}} of {{num .Total}}{{with .StudyURL}}, <a href="{{.}}">study page</a>{{end}}</span></h3>
+<table class="map exercises">
+  <thead><tr><th scope="col">Exercise</th><th scope="col">Rating</th><th scope="col">Markers</th><th scope="col">Kind</th><th scope="col">Solution</th></tr></thead>
+  <tbody>
+  {{range .Exercises}}<tr><td><a href="{{.URL}}">{{.Ref}}</a></td><td>{{.Rating}}</td><td>{{if .Marks}}<span title="M is mathematical, HM needs higher mathematics, the arrowhead is recommended">{{.Marks}}</span>{{end}}</td><td>{{if .ExKind}}<span title="{{kindText .ExKind}}">{{.ExKind}}</span>{{end}}</td><td><span class="mark yes">written</span>{{if eq .DocStatus "checked" "reviewed"}} <span class="sub">{{.DocStatus}}</span>{{end}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}</section>
+{{end}}
+{{template "foot" .}}
+</article>
+{{end}}

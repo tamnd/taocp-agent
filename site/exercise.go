@@ -408,6 +408,7 @@ func (b *builder) exLink(n *blueprint.Node) NodeLink {
 	l := b.nodeLink(n.Tag)
 	l.URL = ExURL(n)
 	l.Number, l.Letter = n.Number, n.Letter
+	l.Marks = shortMarkers(n)
 	if w := b.solutions[n.Ref]; w != nil {
 		l.Written, l.DocStatus = true, w.Status
 	}

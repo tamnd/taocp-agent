@@ -60,7 +60,7 @@ func TestBuild(t *testing.T) {
 		"book/index.html":            `href="/book/vol1/"`,
 		"book/vol1/index.html":       `href="/book/1.2.1/"`,
 		"book/vol4b/index.html":      `href="/book/mpr/"`,
-		"book/1.2.1/index.html":      `href="/node/TA00000002/"`,
+		"book/1.2.1/index.html":      `href="/ex/1.2.1/1/"`,
 		"book/mpr/index.html":        "Mathematical Preliminaries Redux",
 		"map/index.html":             "Foundations",
 		"node/TA00000002/index.html": "TAOCP.S1_2_1.Ex1",

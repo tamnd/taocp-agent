@@ -38,6 +38,8 @@ func siteBuild(args []string, stdout, stderr io.Writer) error {
 	url := fs.String("url", site.DefaultURL, "the public address of the site")
 	commit := fs.String("commit", "", "the commit of the content repository")
 	date := fs.String("date", "", "the build date, for example 2026-11-30")
+	handbook := fs.String("handbook", "", "a clone of tamnd/taocp-handbook; with it the site has the handbook pages and the solutions")
+	releases := fs.String("releases", "", "the JSON of the latest handbook release, from gh release view --json tagName,url,publishedAt,assets")
 	check := fs.Bool("check", true, "check the site after the build")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -50,7 +52,7 @@ func siteBuild(args []string, stdout, stderr io.Writer) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	res, err := site.Build(ctx, site.Options{Content: *content, Out: *out, URL: *url, Commit: *commit, Date: *date, Version: Version})
+	res, err := site.Build(ctx, site.Options{Content: *content, Out: *out, URL: *url, Commit: *commit, Date: *date, Version: Version, Handbook: *handbook, Releases: *releases})
 	if err != nil {
 		return err
 	}

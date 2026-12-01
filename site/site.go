@@ -54,6 +54,9 @@ type Options struct {
 	Commit  string // the commit of the content repository, or ""
 	Date    string // the build date, or ""
 	Version string // the version of taocp
+
+	Handbook string // a clone of tamnd/taocp-handbook, or "" for a site with no handbook pages
+	Releases string // the JSON of the latest release of the handbook (gh release view --json), or ""
 }
 
 // MenuItem is an entry of the main menu. Question is the question that the section answers.
@@ -90,6 +93,7 @@ type Info struct {
 	Version     string
 	Commit      string
 	Built       string
+	Exercises   StudyCount
 }
 
 // Canonical returns the public address of a page.
@@ -151,6 +155,8 @@ func (c TrustCheck) Class() string {
 type NodeLink struct {
 	Tag, Ref, Title, Status, Kind, ExKind, Rating, URL string
 	Recommended                                        bool
+	Written                                            bool // the handbook has a solution
+	Stated                                             bool // the Lean build has the statement
 }
 
 // Progress is the number of nodes of a volume or a section in each group of statuses.
@@ -187,6 +193,8 @@ type SectionData struct {
 	Progress  Progress
 	Text      []NodeLink // the definitions, theorems, algorithms, programs and equations
 	Exercises []NodeLink
+	Study     StudyCount
+	Chapter   *HChapter
 }
 
 // VolumeData is the data of a volume page and of a row of the book page.
@@ -223,6 +231,7 @@ type NodeData struct {
 	Route    *blueprint.Route
 	Handbook []Pair
 	Section  string
+	ExURL    string
 }
 
 // Pair is a name and a value.
@@ -251,6 +260,12 @@ type view struct {
 	Map         *MapData
 	Node        *NodeData
 	Body        template.HTML
+	HB          *HandbookData
+	HVolume     *HVolume
+	HChapter    *HChapter
+	Contents    []Heading
+	Ex          *ExData
+	Learn       *LearnData
 	Content     template.HTML
 	SourceURL   string
 	MarkdownURL string
@@ -268,6 +283,10 @@ type builder struct {
 	tex     *katex.Renderer
 	views   []*view
 	volumes []*VolumeData
+
+	hb        *HandbookData
+	sections  map[string]bool // the sections that have a page
+	solutions map[string]*Written
 }
 
 // Result tells what Build wrote.
@@ -300,6 +319,12 @@ func Build(ctx context.Context, opt Options) (*Result, error) {
 		return nil, fmt.Errorf("site: %w", err)
 	}
 	b := &builder{opt: opt, proj: proj}
+	if b.hb, err = loadHandbook(opt.Handbook, opt.Releases); err != nil {
+		return nil, fmt.Errorf("site: %w", err)
+	}
+	if b.solutions, err = loadSolutions(opt.Handbook, b.hb); err != nil {
+		return nil, fmt.Errorf("site: %w", err)
+	}
 	b.info = &Info{
 		Name: "taocp", URL: strings.TrimSuffix(opt.URL, "/"), Menu: Menu, Trust: trust, Nodes: len(proj.Nodes),
 		ContentRepo: ContentRepo, LeanRepo: LeanRepo, AgentRepo: AgentRepo, HandbookRep: HandbookRepo,
@@ -321,6 +346,10 @@ func Build(ctx context.Context, opt Options) (*Result, error) {
 		"join":       strings.Join,
 		"num":        number,
 		"sectionURL": SectionURL,
+		"state":      leanState,
+		"sentence":   leanSentence,
+		"percent":    Percent,
+		"inc":        func(i int) int { return i + 1 },
 	}).ParseFS(templateFS, "templates/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("site: templates: %w", err)
@@ -453,7 +482,7 @@ func (b *builder) nodeLink(tag string) NodeLink {
 	if n == nil {
 		return NodeLink{Tag: tag, Title: tag, URL: "/map/"}
 	}
-	return NodeLink{Tag: tag, Ref: n.Ref, Title: n.Title, Status: n.Status, Kind: n.Kind, ExKind: n.ExKind, Rating: n.Rating, Recommended: n.Recommended, URL: NodeURL(tag)}
+	return NodeLink{Tag: tag, Ref: n.Ref, Title: n.Title, Status: n.Status, Kind: n.Kind, ExKind: n.ExKind, Rating: n.Rating, Recommended: n.Recommended, URL: NodeURL(tag), Stated: b.hasStatement(n)}
 }
 
 func (b *builder) nodeLinks(tags []string) []NodeLink {
@@ -468,6 +497,7 @@ func home() []Crumb { return []Crumb{{Text: "Home", URL: "/"}} }
 
 // book groups the nodes by volume and by section, in the order of the book.
 func (b *builder) book() []*VolumeData {
+	b.sections = map[string]bool{}
 	byVol := map[string]*VolumeData{}
 	bySec := map[string]*SectionData{}
 	var out []*VolumeData
@@ -489,7 +519,15 @@ func (b *builder) book() []*VolumeData {
 			vd.Sections = append(vd.Sections, sd)
 		}
 		sd.Progress.add(n)
-		if n.Kind == "exercise" || n.Kind == "exercise-part" {
+		b.sections[n.Section] = true
+		sd.Chapter = b.hb.Chapter(n.Section)
+		if n.IsExercise() && n.Number > 0 {
+			l := b.exLink(n)
+			l.Stated = b.hasStatement(n)
+			sd.Exercises = append(sd.Exercises, l)
+			sd.Study.add(n, l.Written, l.Stated)
+			b.info.Exercises.add(n, l.Written, l.Stated)
+		} else if n.IsExercise() {
 			sd.Exercises = append(sd.Exercises, b.nodeLink(n.Tag))
 		} else {
 			sd.Text = append(sd.Text, b.nodeLink(n.Tag))
@@ -506,6 +544,7 @@ func (b *builder) collect() error {
 	}
 	b.volumes = b.book()
 	hasBook, hasMap := false, false
+	var hbFront, learnFront *view
 	for _, rel := range pages {
 		front, body, err := readDoc(b.opt.Content, rel)
 		if err != nil {
@@ -526,6 +565,12 @@ func (b *builder) collect() error {
 			v.Trail = append(home(), Crumb{Text: "Map", Current: true})
 			v.Map = b.mapData()
 			hasMap = true
+		case "handbook":
+			hbFront = v
+			continue
+		case "learn":
+			learnFront = v
+			continue
 		case "book":
 			v.Path, v.Section, v.tmpl = "book/", "book", "book"
 			v.Trail = append(home(), Crumb{Text: "Book", Current: true})
@@ -551,6 +596,13 @@ func (b *builder) collect() error {
 	if err := b.nodeViews(); err != nil {
 		return err
 	}
+	if err := b.exerciseViews(); err != nil {
+		return err
+	}
+	if err := b.handbookViews(hbFront); err != nil {
+		return err
+	}
+	b.learnView(learnFront)
 	b.add(&view{Path: "search/", Title: "Search", Description: "Search the nodes and the pages of taocp.", Section: "search", tmpl: "search"})
 	b.add(&view{Path: "404.html", Title: "Page not found", Description: "This page does not exist.", tmpl: "notfound"})
 	return b.unique()
@@ -644,6 +696,9 @@ func (b *builder) nodeViews() error {
 				}
 			}
 			d.Lean = append(d.Lean, ll)
+		}
+		if n.IsExercise() && n.Number > 0 {
+			d.ExURL = ExURL(n)
 		}
 		for _, r := range b.proj.Routes {
 			if r.ID == n.Route {
@@ -809,6 +864,8 @@ func (b *builder) machine(w *writer) {
 		}
 		pages = append(pages, PageRecord{Path: "/" + v.Path, URL: b.info.Canonical(v.Path), Title: v.Title, Description: v.Description, Section: v.Section, Markdown: v.MarkdownURL})
 		switch {
+		case v.Ex != nil:
+			continue
 		case v.Node != nil:
 			n := v.Node.Node
 			a := []string{n.Status, "Volume " + n.Volume}
@@ -853,7 +910,7 @@ func (b *builder) machine(w *writer) {
 	l.WriteString("# taocp\n\n> The Art of Computer Programming in Lean 4, in public. The project states each definition, theorem, algorithm, program and exercise of Volumes 1 to 4B in Lean, proves the items with a known answer, and marks the research problems as open. The site has no text of the book. Each status on this site comes from the Lean build of taocp-lean.\n\n")
 	l.WriteString("Each page has a Markdown copy at index.md next to it, when the page has text. The JSON is in /api/: nodes.json has the map with the computed status of each node, and status.json has the status of each node by tag.\n\n## Pages\n\n")
 	for _, p := range pages {
-		if strings.HasPrefix(p.Path, "/node/") || strings.Count(p.Path, "/") > 2 && strings.HasPrefix(p.Path, "/book/") && !strings.HasPrefix(p.Path, "/book/vol") {
+		if strings.HasPrefix(p.Path, "/node/") || strings.HasPrefix(p.Path, "/ex/") || strings.Count(p.Path, "/") > 2 && strings.HasPrefix(p.Path, "/book/") && !strings.HasPrefix(p.Path, "/book/vol") {
 			continue
 		}
 		u := p.URL

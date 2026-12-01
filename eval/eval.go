@@ -322,7 +322,7 @@ func write(path, text string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(text), 0o600)
+	return os.WriteFile(path, []byte(text), 0o600) // #nosec G703 -- the caller chooses the output path
 }
 
 func contains(s []string, v string) bool {

@@ -118,7 +118,7 @@ func RunF4(lean, python string) (*F4, error) {
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
 	var exit *exec.ExitError
-	if err != nil && !(errors.As(err, &exit) && exit.ExitCode() == 1) {
+	if err != nil && (!errors.As(err, &exit) || exit.ExitCode() != 1) {
 		return nil, fmt.Errorf("scripts/f4.py: %v: %s", err, strings.TrimSpace(errb.String()))
 	}
 	r := &F4{Problems: map[string][]string{}}

@@ -21,6 +21,8 @@ func ExURL(n *blueprint.Node) string {
 // Written is the text of a solution of the Solutions volumes, in parts.
 type Written struct {
 	File     string // the path in the handbook repository
+	Volume   string // the label of the Solutions volume, such as X1
+	Ref      string // the reference of the exercise, such as 1.2.6-42
 	Status   string // drafted, checked or reviewed
 	Kind     string // the exkind of the front matter, such as K3
 	Markers  string
@@ -163,6 +165,7 @@ func loadSolutions(root string, h *HandbookData) (map[string]*Written, error) {
 				if fm, _ := splitFront(string(raw)); fm["ref"] != "" {
 					ref = fm["ref"]
 				}
+				w.Volume, w.Ref = v.Label, ref
 				out[ref] = w
 			}
 		}
@@ -181,6 +184,7 @@ type ExData struct {
 	Ref         string
 	SectionName string
 	SectionURL  string
+	StudyURL    string // the study page of the section
 	Chapter     *HChapter
 	Rating      string
 	Markers     string
@@ -314,15 +318,25 @@ func (b *builder) leanFiles(n *blueprint.Node) []LeanFile {
 
 // exerciseViews makes one page for each exercise node of the map.
 func (b *builder) exerciseViews() error {
-	bySection := map[string][]*blueprint.Node{}
+	// The exercises of each volume in the order of the book, so that the next exercise after the last of a section is the first of the next section.
+	byVolume := map[string][]*blueprint.Node{}
 	for _, n := range b.proj.Nodes {
 		if n.IsExercise() && n.Number > 0 {
-			bySection[n.Section] = append(bySection[n.Section], n)
+			byVolume[n.Volume] = append(byVolume[n.Volume], n)
 		}
 	}
-	for _, list := range bySection {
+	for _, list := range byVolume {
+		sort.SliceStable(list, func(i, j int) bool {
+			if c := blueprint.CompareSections(list[i].Section, list[j].Section); c != 0 {
+				return c < 0
+			}
+			if list[i].Number != list[j].Number {
+				return list[i].Number < list[j].Number
+			}
+			return list[i].Letter < list[j].Letter
+		})
 		for i, n := range list {
-			d := &ExData{Node: n, Ref: n.Ref, SectionName: SectionTitle(n.Section), SectionURL: SectionURL(n.Section),
+			d := &ExData{Node: n, Ref: n.Ref, SectionName: SectionTitle(n.Section), SectionURL: SectionURL(n.Section), StudyURL: LearnURL(n.Section),
 				Rating: n.Rating, State: leanState(n.Status), Sentence: leanSentence(n.Status), Markers: markersOf(n), Files: b.leanFiles(n)}
 			d.Kind, d.KindSource = b.kindOf(n)
 			d.KindText = KindText(d.Kind)
@@ -393,22 +407,36 @@ func (b *builder) fillWritten(d *ExData, w *Written) error {
 func (b *builder) exLink(n *blueprint.Node) NodeLink {
 	l := b.nodeLink(n.Tag)
 	l.URL = ExURL(n)
-	l.Written = b.solutions[n.Ref] != nil
+	l.Number, l.Letter = n.Number, n.Letter
+	if w := b.solutions[n.Ref]; w != nil {
+		l.Written, l.DocStatus = true, w.Status
+	}
 	l.ExKind, _ = b.kindOf(n)
 	return l
 }
 
 // sortByRating sorts exercises from the lowest rating to the highest, then by number.
-func sortByRating(list []NodeLink, nodes func(string) *blueprint.Node) {
+func sortByRating(list []NodeLink) {
 	sort.SliceStable(list, func(i, j int) bool {
 		a, c := RatingValue(list[i].Rating), RatingValue(list[j].Rating)
 		if a != c {
 			return a < c
 		}
-		na, nc := nodes(list[i].Tag), nodes(list[j].Tag)
-		if na != nil && nc != nil && na.Number != nc.Number {
-			return na.Number < nc.Number
+		if list[i].Number != list[j].Number {
+			return list[i].Number < list[j].Number
 		}
-		return list[i].Ref < list[j].Ref
+		return list[i].Letter < list[j].Letter
 	})
+}
+
+// hasStatement reports whether the record of the Lean build has the statement of the node.
+func (b *builder) hasStatement(n *blueprint.Node) bool {
+	if b.proj.Lean == nil {
+		return false
+	}
+	if n.Lean.Problem == "" {
+		return len(n.Parts) > 0
+	}
+	_, ok := b.proj.Lean.Decls[n.Lean.Problem]
+	return ok
 }

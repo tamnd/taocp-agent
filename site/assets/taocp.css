@@ -91,3 +91,7 @@ details.toc ol { columns: 2; padding-left: 1.4rem; }
 .progress-line, .exercise-line { font-size: 1rem; }
 .handbook table { border-collapse: collapse; margin: 1rem 0; display: block; overflow-x: auto; }
 .handbook th, .handbook td { border-bottom: 1px solid var(--surface-2); padding: 0.35rem 0.7rem 0.35rem 0; text-align: left; vertical-align: top; }
+details > summary > h3 { display: inline; font-size: 1.1rem; margin: 0 0.5rem 0 0; }
+table.map tfoot th, table.map tfoot td { font-weight: 600; border-bottom: none; }
+.path h3 { margin: 1.2rem 0 0.4rem; font-size: 1.05rem; }
+.path h2 { margin: 1.4rem 0 0.4rem; font-size: 1.1rem; }

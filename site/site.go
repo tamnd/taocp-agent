@@ -156,8 +156,11 @@ func (c TrustCheck) Class() string {
 type NodeLink struct {
 	Tag, Ref, Title, Status, Kind, ExKind, Rating, URL string
 	Recommended                                        bool
-	Written                                            bool // the handbook has a solution
-	Stated                                             bool // the Lean build has the statement
+	Written                                            bool   // the handbook has a solution
+	DocStatus                                          string // the status of the solution: drafted, checked or reviewed
+	Stated                                             bool   // the Lean build has the statement
+	Number                                             int    // the number of an exercise
+	Letter                                             string
 }
 
 // Progress is the number of nodes of a volume or a section in each group of statuses.
@@ -267,6 +270,8 @@ type view struct {
 	Contents    []Heading
 	Ex          *ExData
 	Learn       *LearnData
+	Study       *StudySection
+	ReadingPath *ReadingPath
 	Content     template.HTML
 	SourceURL   string
 	MarkdownURL string
@@ -352,6 +357,9 @@ func Build(ctx context.Context, opt Options) (*Result, error) {
 		"sentence":   leanSentence,
 		"percent":    Percent,
 		"inc":        func(i int) int { return i + 1 },
+		"learnURL":   LearnURL,
+		"kindText":   KindText,
+		"lower":      strings.ToLower,
 	}).ParseFS(templateFS, "templates/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("site: templates: %w", err)
@@ -527,8 +535,8 @@ func (b *builder) book() []*VolumeData {
 			l := b.exLink(n)
 			l.Stated = b.hasStatement(n)
 			sd.Exercises = append(sd.Exercises, l)
-			sd.Study.add(n, l.Written, l.Stated)
-			b.info.Exercises.add(n, l.Written, l.Stated)
+			sd.Study.add(n, b.solutions[n.Ref], l.Stated)
+			b.info.Exercises.add(n, b.solutions[n.Ref], l.Stated)
 		} else if n.IsExercise() {
 			sd.Exercises = append(sd.Exercises, b.nodeLink(n.Tag))
 		} else {
@@ -604,7 +612,9 @@ func (b *builder) collect() error {
 	if err := b.handbookViews(hbFront); err != nil {
 		return err
 	}
-	b.learnView(learnFront)
+	if err := b.learnViews(learnFront); err != nil {
+		return err
+	}
 	b.add(&view{Path: "search/", Title: "Search", Description: "Search the nodes and the pages of taocp.", Section: "search", tmpl: "search"})
 	b.add(&view{Path: "404.html", Title: "Page not found", Description: "This page does not exist.", tmpl: "notfound"})
 	return b.unique()

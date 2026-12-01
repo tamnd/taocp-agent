@@ -38,12 +38,15 @@
 {{template "downloads" $v}}
 {{with $v.Requires}}<p>This volume builds on {{join . ", "}}.</p>{{end}}
 {{if $v.IsSolutions}}
-<p>{{num $v.Written}} solutions are written. Each exercise has its own page with the hints folded, the solution behind a click and the Lean status.</p>
+<p>{{num $v.Count.Written}} of the {{num $v.Count.Total}} exercises of the map have a written solution, and {{num $v.Count.Checked}} of these are checked. Each exercise has its own page with the hints folded, the solution behind a click and the Lean status. A section links to its study page, with the exercises from the lowest rating to the highest.</p>
 <table class="map">
-  <thead><tr><th scope="col">Section</th><th scope="col">Exercises</th><th scope="col">Solutions written</th></tr></thead>
-  <tbody>{{range $v.Sections}}<tr><td><a href="{{.URL}}">{{.Section}}</a></td><td>{{num .Total}}</td><td>{{num .Written}}</td></tr>
+  <thead><tr><th scope="col">Section</th><th scope="col">Companion chapter</th><th scope="col">Exercises</th><th scope="col">Written</th><th scope="col">Checked</th><th scope="col">Stated in Lean</th><th scope="col">Proved in Lean</th></tr></thead>
+  <tbody>{{range $v.Sections}}<tr><td><a href="{{.URL}}">{{.Section}}</a></td><td>{{with .Chapter}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<span class="muted">not written yet</span>{{end}}</td><td>{{num .Count.Total}}</td><td>{{num .Count.Written}}</td><td>{{num .Count.Checked}}</td><td>{{num .Count.Stated}}</td><td>{{num .Count.Proved}}</td></tr>
   {{end}}</tbody>
+  <tfoot><tr><th scope="row">All</th><td></td><td>{{num $v.Count.Total}}</td><td>{{num $v.Count.Written}}</td><td>{{num $v.Count.Checked}}</td><td>{{num $v.Count.Stated}}</td><td>{{num $v.Count.Proved}}</td></tr></tfoot>
 </table>
+<p class="muted small">Checked: a solution that the checks of the handbook passed or that a person reviewed. The others are drafts.</p>
+{{with $v.Unmatched}}<details><summary>Solution files with no exercise in the map yet: {{len .}}</summary><ul>{{range .}}<li><a href="{{$.Site.HandbookRep}}/blob/main/{{.}}"><code>{{.}}</code></a></li>{{end}}</ul></details>{{end}}
 {{else}}
 <ol class="chapters">{{range $v.Chapters}}<li><a href="{{.URL}}">{{if .Section}}Section {{.Section}}. {{end}}{{.Title}}</a> <span class="sub">{{num .Words}} words{{if .Draft}}, draft{{end}}</span></li>
 {{end}}</ol>
@@ -60,7 +63,8 @@
   <h1>{{.Title}}</h1>
 </header>
 {{if $c.Draft}}<p class="draft"><strong>Draft.</strong> This chapter is written and checked by the tools of the project, and a person has not reviewed it yet. Read it with care.</p>{{end}}
-{{if $c.Section}}<p class="muted small">Read it next to Section {{$c.Section}} of the book.{{if $c.SectionPage}} <a href="{{sectionURL $c.Section}}">The nodes and the exercises of the section</a>.{{end}}</p>{{end}}
+{{if $c.Section}}<p class="muted small">Read it next to Section {{$c.Section}} of the book. <a href="{{learnURL $c.Section}}">Study the section</a>: what to read first and the exercises, easiest first.{{if $c.SectionPage}} <a href="{{sectionURL $c.Section}}">The items of the section and their status</a>.{{end}}</p>{{end}}
+{{with $c.Prereqs}}<details class="toc"><summary>Read first</summary><ul>{{range .}}<li>{{template "prereq" .}}</li>{{end}}</ul></details>{{end}}
 {{if .Contents}}<details class="toc"><summary>Contents</summary><ol>{{range .Contents}}<li><a href="#{{.ID}}">{{.Text}}</a></li>
 {{end}}</ol></details>{{end}}
 <div class="prose handbook">

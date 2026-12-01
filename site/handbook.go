@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -28,7 +29,7 @@ type Download struct {
 	Size int64
 }
 
-// Size returns the size of the file in a form for a person.
+// SizeText returns the size of the file in a form for a person.
 func (d Download) SizeText() string {
 	switch {
 	case d.Size >= 1<<20:
@@ -53,7 +54,10 @@ type HChapter struct {
 	Dir         string
 	Title       string
 	Section     string // the section of TAOCP of a C chapter, such as 1.2.6, or ""
+	Number      string // the number of a chapter of a P volume, such as 6 for 06-binomial-coefficients, or ""
 	URL         string
+	Requires    []string // the chapters and the volumes to read first, from the front matter, such as P2.6 or C1.1.2.3
+	Prereqs     []Prereq
 	Words       int
 	Draft       bool
 	SectionPage bool // the site has a page for the section of the chapter
@@ -67,9 +71,9 @@ type HChapter struct {
 // XSection is the set of solutions of one section of TAOCP in a Solutions volume.
 type XSection struct {
 	Section string
-	URL     string
-	Written int
-	Total   int
+	URL     string // the study page of the section
+	Chapter *HChapter
+	Count   StudyCount
 }
 
 // HVolume is a volume of the handbook.
@@ -84,9 +88,14 @@ type HVolume struct {
 	URL       string
 	Chapters  []*HChapter
 	Sections  []*XSection // for a Solutions volume
+	Count     StudyCount  // the exercises of the volume of TAOCP, for a Solutions volume
 	Written   int         // the exercises with a solution file, for a Solutions volume
+	Files     int         // the solution files, for a Solutions volume
+	Unmatched []string    // the solution files whose exercise is not in the map
 	Downloads []Download
 	Words     int
+
+	intros map[string]string // the intro.md of each section of a Solutions volume, by section
 }
 
 // IsSolutions reports whether the volume is a Solutions volume.
@@ -138,8 +147,10 @@ func (h *HandbookData) Chapter(section string) *HChapter {
 }
 
 var (
-	volumeDirRE  = regexp.MustCompile(`^([pcx])([0-9])-`)
-	sectionDirRE = regexp.MustCompile(`^s([0-9]+(?:_[0-9]+)*)(?:-|$)`)
+	volumeDirRE   = regexp.MustCompile(`^([pcx])([0-9]+)(?:-|$)`)
+	volumeLabelRE = regexp.MustCompile(`^[PCX][0-9]+$`)
+	sectionDirRE  = regexp.MustCompile(`^s([0-9]+(?:_[0-9]+)*)(?:-|$)`)
+	chapterNumRE  = regexp.MustCompile(`^([0-9]+)-`)
 )
 
 // volumeRank orders the volumes as the handbook does: P, then C, then X.
@@ -149,6 +160,8 @@ func volumeRank(label string) int {
 }
 
 // loadHandbook reads the volumes of the handbook from a clone of tamnd/taocp-handbook. It returns nil when root is empty.
+//
+// A volume is a folder of content/ with a volume.yaml. The number of the volume is the key number of volume.yaml, or else the start of the folder name. A folder with no volume.yaml is a volume that is not started, and the site skips it. So a new volume or a new chapter on the main branch of the handbook shows on the site with no change to this code.
 func loadHandbook(root, releases string) (*HandbookData, error) {
 	if root == "" {
 		return nil, nil
@@ -160,30 +173,49 @@ func loadHandbook(root, releases string) (*HandbookData, error) {
 	}
 	h := &HandbookData{}
 	for _, e := range entries {
-		m := volumeDirRE.FindStringSubmatch(e.Name())
-		if !e.IsDir() || m == nil {
+		if !e.IsDir() {
 			continue
 		}
-		v := &HVolume{ID: m[1] + m[2], Dir: e.Name(), Label: strings.ToUpper(m[1] + m[2])}
-		v.URL = "/handbook/" + v.ID + "/"
+		data, err := os.ReadFile(filepath.Join(dir, e.Name(), "volume.yaml")) // #nosec G304 -- a file of the handbook clone
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("handbook: %w", err)
+		}
 		var meta struct {
+			Number   string   `yaml:"number"`
 			Title    string   `yaml:"title"`
 			Subtitle string   `yaml:"subtitle"`
 			Level    string   `yaml:"level"`
 			Requires []string `yaml:"requires"`
 		}
-		data, err := os.ReadFile(filepath.Join(dir, e.Name(), "volume.yaml")) // #nosec G304 -- a file of the handbook clone
-		if err != nil {
-			return nil, fmt.Errorf("handbook: %w", err)
-		}
 		if err := yaml.Unmarshal(data, &meta); err != nil {
 			return nil, fmt.Errorf("handbook: %s/volume.yaml: %w", e.Name(), err)
 		}
-		v.Title, v.Subtitle, v.Level, v.Requires = meta.Title, meta.Subtitle, meta.Level, meta.Requires
-		if !v.IsSolutions() {
-			if err := loadChapters(filepath.Join(dir, e.Name()), v); err != nil {
+		label := strings.ToUpper(strings.TrimSpace(meta.Number))
+		if !volumeLabelRE.MatchString(label) {
+			m := volumeDirRE.FindStringSubmatch(e.Name())
+			if m == nil {
+				continue
+			}
+			label = strings.ToUpper(m[1] + m[2])
+		}
+		if h.Volume(label) != nil {
+			return nil, fmt.Errorf("handbook: two volumes have the number %s", label)
+		}
+		v := &HVolume{ID: strings.ToLower(label), Dir: e.Name(), Label: label}
+		v.URL = "/handbook/" + v.ID + "/"
+		v.Title, v.Subtitle, v.Level, v.Requires = meta.Title, strings.TrimSuffix(strings.TrimSpace(meta.Subtitle), "."), meta.Level, meta.Requires
+		if v.Title == "" {
+			v.Title = titleFromDir(e.Name())
+		}
+		if v.IsSolutions() {
+			if err := loadIntros(filepath.Join(dir, e.Name()), v); err != nil {
 				return nil, err
 			}
+		} else if err := loadChapters(filepath.Join(dir, e.Name()), v); err != nil {
+			return nil, err
 		}
 		h.Volumes = append(h.Volumes, v)
 	}
@@ -194,18 +226,51 @@ func loadHandbook(root, releases string) (*HandbookData, error) {
 	return h, nil
 }
 
+// loadIntros reads the intro.md of each section of a Solutions volume: the guide to the exercises of the section.
+func loadIntros(vdir string, v *HVolume) error {
+	entries, err := os.ReadDir(vdir)
+	if err != nil {
+		return err
+	}
+	v.intros = map[string]string{}
+	for _, e := range entries {
+		m := sectionDirRE.FindStringSubmatch(e.Name())
+		if !e.IsDir() || m == nil {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(vdir, e.Name(), "intro.md")) // #nosec G304 -- a file of the handbook clone
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		_, text := splitFront(string(raw))
+		if _, rest, ok := cutTitle(text); ok {
+			text = rest
+		}
+		if text = strings.TrimSpace(text); text != "" {
+			v.intros[strings.ReplaceAll(m[1], "_", ".")] = text
+		}
+	}
+	return nil
+}
+
 func loadChapters(vdir string, v *HVolume) error {
 	entries, err := os.ReadDir(vdir)
 	if err != nil {
 		return err
 	}
 	for _, e := range entries {
-		if !e.IsDir() {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") || strings.HasPrefix(e.Name(), "_") {
 			continue
 		}
 		c := &HChapter{Dir: e.Name(), Volume: v}
-		if m := sectionDirRE.FindStringSubmatch(e.Name()); m != nil && strings.HasPrefix(v.Label, "C") {
+		if m := sectionDirRE.FindStringSubmatch(e.Name()); m != nil && !strings.HasPrefix(v.Label, "P") {
 			c.Section = strings.ReplaceAll(m[1], "_", ".")
+		} else if m := chapterNumRE.FindStringSubmatch(e.Name()); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			c.Number = strconv.Itoa(n)
 		}
 		c.URL = v.URL + e.Name() + "/"
 		files, err := os.ReadDir(filepath.Join(vdir, e.Name()))
@@ -218,6 +283,9 @@ func loadChapters(vdir string, v *HVolume) error {
 				names = append(names, f.Name())
 			}
 		}
+		if len(names) == 0 {
+			continue
+		}
 		sort.Strings(names)
 		var body strings.Builder
 		for _, name := range names {
@@ -226,6 +294,11 @@ func loadChapters(vdir string, v *HVolume) error {
 				return err
 			}
 			front, text := splitFront(string(raw))
+			for _, r := range strings.Split(front["requires"], "\n") {
+				if r = strings.TrimSpace(r); r != "" && !slices.Contains(c.Requires, r) {
+					c.Requires = append(c.Requires, r)
+				}
+			}
 			if name == "intro.md" {
 				if t, rest, ok := cutTitle(text); ok {
 					c.Title = t
@@ -260,6 +333,72 @@ func loadChapters(vdir string, v *HVolume) error {
 		}
 	}
 	return nil
+}
+
+// Prereq is a chapter or a volume that a reader reads first. URL is "" when the handbook does not have it yet.
+type Prereq struct {
+	ID    string // as the front matter names it, such as P2.6
+	Text  string
+	URL   string
+	Draft bool
+}
+
+// plannedTitles are the titles of the volumes of spec 11 that are not on the main branch yet.
+var plannedTitles = map[string]string{
+	"P0": "Guide", "P1": "Proof, induction and invariants", "P2": "Concrete mathematics", "P3": "Generating functions and enumeration",
+	"P4": "Discrete probability", "P5": "Asymptotics", "P6": "Algebra and number theory", "P7": "Machines and programs",
+	"P8": "Graphs, Boolean functions and satisfiability",
+	"C1": "Basic concepts", "C2": "Information structures", "C3": "Random numbers", "C4": "Arithmetic", "C5": "Sorting",
+	"C6": "Searching", "C7": "Zeros and ones; generating all possibilities", "C8": "Backtracking, dancing links and satisfiability",
+	"C9": "The living book",
+}
+
+// Prereq resolves a name of the front matter: a volume such as P1, a chapter of a P volume such as P2.6, or a chapter of a C volume such as C1.1.2.3.
+func (h *HandbookData) Prereq(id string) Prereq {
+	label, rest, _ := strings.Cut(id, ".")
+	p := Prereq{ID: id}
+	v := h.Volume(label)
+	if v == nil {
+		title := plannedTitles[label]
+		switch {
+		case rest == "" && title != "":
+			p.Text = label + ". " + title
+		case title != "":
+			p.Text = id + ", in " + label + ". " + title
+		default:
+			p.Text = id
+		}
+		return p
+	}
+	if rest == "" {
+		p.Text, p.URL = v.Label+". "+v.Title, v.URL
+		return p
+	}
+	for _, c := range v.Chapters {
+		if c.Section == rest || c.Number == rest {
+			p.URL, p.Draft = c.URL, c.Draft
+			if c.Section != "" {
+				p.Text = v.Label + ", Section " + c.Section + ". " + c.Title
+			} else {
+				p.Text = v.Label + ", Chapter " + c.Number + ". " + c.Title
+			}
+			return p
+		}
+	}
+	p.Text = id + ", in " + v.Label + ". " + v.Title
+	return p
+}
+
+// Prereqs resolves a list of names of the front matter.
+func (h *HandbookData) Prereqs(ids []string) []Prereq {
+	if h == nil {
+		return nil
+	}
+	out := make([]Prereq, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, h.Prereq(id))
+	}
+	return out
 }
 
 func titleFromDir(dir string) string {
@@ -455,6 +594,7 @@ func (b *builder) handbookViews(front *view) error {
 		})
 		for _, c := range v.Chapters {
 			c.SectionPage = b.sections[c.Section]
+			c.Prereqs = h.Prereqs(c.Requires)
 			body, err := b.render(b.prepare(c.body))
 			if err != nil {
 				return fmt.Errorf("site: handbook %s/%s: %w", v.Dir, c.Dir, err)
@@ -489,9 +629,20 @@ func (b *builder) fillSolutions() {
 				if sd.Study.Total == 0 {
 					continue
 				}
-				v.Sections = append(v.Sections, &XSection{Section: sd.Section, URL: sd.URL, Total: sd.Study.Total, Written: sd.Study.Written})
-				v.Written += sd.Study.Written
+				v.Sections = append(v.Sections, &XSection{Section: sd.Section, URL: LearnURL(sd.Section), Chapter: sd.Chapter, Count: sd.Study})
+				v.Count.plus(sd.Study)
 			}
 		}
+		for ref, w := range b.solutions {
+			if w.Volume != v.Label {
+				continue
+			}
+			v.Files++
+			if n := b.proj.ByRef(ref); n == nil || !n.IsExercise() || n.Number == 0 {
+				v.Unmatched = append(v.Unmatched, w.File)
+			}
+		}
+		sort.Strings(v.Unmatched)
+		v.Written = v.Count.Written
 	}
 }

@@ -13,7 +13,8 @@
   <tr><th scope="row">Rating</th><td>{{if $e.Rating}}{{$e.Rating}}{{else}}not read yet{{end}}</td></tr>
   {{with $e.Markers}}<tr><th scope="row">Markers</th><td>{{.}}</td></tr>{{end}}
   <tr><th scope="row">Kind</th><td>{{if $e.Kind}}{{$e.KindText}} <span class="sub">{{$e.KindSource}}</span>{{else}}not classified yet{{end}}</td></tr>
-  <tr><th scope="row">Section</th><td><a href="{{$e.SectionURL}}">{{$e.SectionName}}</a> of Volume {{$n.Volume}}{{with $e.Chapter}}. Companion chapter: <a href="{{.URL}}">{{.Title}}</a>{{end}}</td></tr>
+  <tr><th scope="row">Section</th><td><a href="{{$e.SectionURL}}">{{$e.SectionName}}</a> of Volume {{$n.Volume}}. <a href="{{$e.StudyURL}}">All its exercises, easiest first</a>.</td></tr>
+  <tr><th scope="row">Read</th><td>{{with $e.Chapter}}The companion chapter <a href="{{.URL}}">{{.Title}}</a>{{if .Draft}} <span class="sub">draft</span>{{end}}{{else}}The companion chapter of this section is not written yet{{end}}.</td></tr>
   </tbody>
 </table>
 
@@ -43,9 +44,9 @@
 {{end}}</ul>{{end}}
 <p class="muted small">The status is computed from the Lean build. <a href="{{url (printf "node/%s/" $n.Tag)}}">The node of the map</a>.</p>
 
-<nav class="pager" aria-label="Exercises of the section">
+<nav class="pager" aria-label="Exercises">
   {{with $e.Prev}}<a rel="prev" href="{{.URL}}">Previous: {{.Ref}}</a>{{end}}
-  <a href="{{$e.SectionURL}}">All exercises of the section</a>
+  <a href="{{$e.StudyURL}}">Back to Section {{$n.Section}}</a>
   {{with $e.Next}}<a rel="next" href="{{.URL}}">Next: {{.Ref}}</a>{{end}}
 </nav>
 <p class="page-foot">Something is wrong? <a href="{{$.Site.ContentRepo}}/issues/new">Report it</a>.</p>

@@ -16,14 +16,9 @@
   </tbody>
 </table>{{end}}
 {{with $s.Exercises}}<h2>The exercises</h2>
-<p class="progress-line">{{num $s.Study.Total}} exercises: {{num $s.Study.Written}} with a written solution, {{num $s.Study.Stated}} stated in Lean, {{num $s.Study.Proved}} proved in Lean.</p>
-<table class="map">
-  <thead><tr><th scope="col">Exercise</th><th scope="col">Rating</th><th scope="col">Kind</th><th scope="col">Lean</th><th scope="col">Solution</th></tr></thead>
-  <tbody>
-  {{range .}}<tr><td><a href="{{.URL}}">{{.Ref}}</a>{{if .Recommended}} <span class="sub" title="recommended">recommended</span>{{end}}</td><td>{{.Rating}}</td><td>{{.ExKind}}</td><td><span class="mark {{mark .Status}}">{{state .Status}}</span></td><td>{{if .Written}}written{{else}}not yet{{end}}</td></tr>
-  {{end}}
-  </tbody>
-</table>{{end}}
+<p class="progress-line">{{num $s.Study.Total}} exercises: {{num $s.Study.Written}} with a written solution, {{num $s.Study.Checked}} of them checked, {{num $s.Study.Stated}} stated in Lean, {{num $s.Study.Proved}} proved in Lean.</p>
+<p>The exercises are in the order of the book. <a href="{{learnURL $s.Section}}">The study page</a> has them from the lowest rating to the highest, with what to read first.</p>
+{{template "extable" .}}{{end}}
 <p class="page-foot">The data is <a href="{{url "api/nodes.json"}}">api/nodes.json</a>. Something is wrong? <a href="{{$.Site.ContentRepo}}/issues/new">Report it</a>.</p>
 </article>
 {{end}}

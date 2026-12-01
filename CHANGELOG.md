@@ -4,6 +4,8 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ## Unreleased
 
+- The site has a study page for each section at `/learn/<section>/`, with the chapters to read first (from the `requires` of the companion chapter), the companion chapter, the guide of the Solutions volume and the exercises from the lowest rating, each with its kind, a mark for a written solution and the Lean status; `/learn/` has the Volume 1 course and the reading paths of spec 11.5, with a page for each path at `/learn/paths/`; the handbook volumes come from their `volume.yaml`, the X1 page counts the written, checked, stated and proved exercises of each section and lists the solution files with no exercise in the map, and an exercise page links to the next exercise across sections, to the study page and to the companion chapter.
+
 ## v0.0.7 - 2026-12-01
 
 ## v0.0.6 - 2026-12-01

@@ -4,6 +4,8 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ## Unreleased
 
+## v0.0.10 - 2026-12-01
+
 - The notes on the exercises of a volume show as "Notes" in tables, links and breadcrumbs, and as "The notes on the exercises of Volume N" in sentences, in place of the raw label `V2-NE`; the place of a node and the exercise pages name the section in full.
 - `/learn/` has a study path for each volume of TAOCP, with the sections that have a written solution, the companion chapters, the number of written solutions and the section to start with; the page `/solutions/` lists the exercises with a written solution by volume and section, easiest first, with the rating, the markers and the kind, and the top menu links to it; the section table of a volume of the book has a column of written solutions and a link to the study page of each section.
 

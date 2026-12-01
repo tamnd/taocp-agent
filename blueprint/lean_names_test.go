@@ -73,3 +73,29 @@ func TestLeanNamesAreNotOverwritten(t *testing.T) {
 		t.Errorf("MPR has Lean names %v", got)
 	}
 }
+
+// TestStatusOfParts checks an exercise that Lean states part by part, with no statement of the whole exercise.
+func TestStatusOfParts(t *testing.T) {
+	std := []string{"propext", "Quot.sound"}
+	decls := map[string]Decl{
+		"TAOCP.S1_2_6.Ex10.a.statement": {}, "TAOCP.S1_2_6.Ex10.a.solved": {Axioms: std},
+		"TAOCP.S1_2_6.Ex10.b.statement": {}, "TAOCP.S1_2_6.Ex10.b.solved": {Axioms: std},
+		"TAOCP.S1_2_6.Ex11.a.statement": {}, "TAOCP.S1_2_6.Ex11.a.solved": {Axioms: std},
+		"TAOCP.S1_2_6.Ex11.b.statement": {}, "TAOCP.S1_2_6.Ex11.b.solved": {Axioms: []string{"sorryAx"}},
+		"TAOCP.S1_2_6.Ex12.a.statement": {},
+	}
+	ex := func(n int) *Node {
+		return &Node{Tag: "TA0000000" + itoa(n-9), Kind: "exercise", Section: "1.2.6", Number: n}
+	}
+	p := &Project{Nodes: []*Node{ex(10), ex(11), ex(12)}, Lean: &LeanRecord{Decls: decls}, byTag: map[string]*Node{}}
+	p.nameLean()
+	for i, want := range []string{Proved, Stated, Stated} {
+		n := p.Nodes[i]
+		if got, why := p.own(n); got != want {
+			t.Errorf("exercise %d: status %s (%s), want %s", n.Number, got, why, want)
+		}
+	}
+	if got := len(p.Nodes[0].Parts); got != 2 {
+		t.Errorf("exercise 10 has %d parts, want 2", got)
+	}
+}

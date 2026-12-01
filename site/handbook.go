@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"html/template"
 	"io/fs"
 	"os"
@@ -420,9 +421,15 @@ func headings(h template.HTML) []Heading {
 	return out
 }
 
-var tagRE = regexp.MustCompile(`<[^>]*>`)
+var (
+	tagRE        = regexp.MustCompile(`<[^>]*>`)
+	annotationRE = regexp.MustCompile(`(?s)<annotation[^>]*>.*?</annotation>`)
+)
 
-func stripTags(s string) string { return strings.TrimSpace(tagRE.ReplaceAllString(s, "")) }
+// stripTags returns the text of a piece of HTML, with no tags and no entities. The TeX source of a formula is dropped, so that the formula shows once.
+func stripTags(s string) string {
+	return strings.TrimSpace(html.UnescapeString(tagRE.ReplaceAllString(annotationRE.ReplaceAllString(s, ""), "")))
+}
 
 // chapterViews makes the pages of the handbook: the index, one page for each volume and one for each chapter.
 func (b *builder) handbookViews(front *view) error {

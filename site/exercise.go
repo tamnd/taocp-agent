@@ -22,6 +22,7 @@ func ExURL(n *blueprint.Node) string {
 type Written struct {
 	File     string // the path in the handbook repository
 	Status   string // drafted, checked or reviewed
+	Kind     string // the exkind of the front matter, such as K3
 	Markers  string
 	Task     string
 	Hints    []string
@@ -48,7 +49,7 @@ var (
 // parseSolution reads one file of a Solutions volume.
 func parseSolution(text string) *Written {
 	front, body := splitFront(text)
-	w := &Written{Status: front["status"], Markers: front["markers"]}
+	w := &Written{Status: front["status"], Kind: front["exkind"], Markers: markerText(strings.Split(front["markers"], "\n"))}
 	parts := map[string]*strings.Builder{}
 	var cur *strings.Builder
 	fence := false
@@ -183,8 +184,11 @@ type ExData struct {
 	Chapter     *HChapter
 	Rating      string
 	Markers     string
-	Kind        string
+	Kind        string // K1 to K9 or informal, or "" when no source gives it
+	KindText    string // the kind with its meaning
+	KindSource  string
 	State       string // the Lean state in words for a student
+	Sentence    string // what the Lean state means
 	Task        template.HTML
 	TaskIsBrief bool // the task is the summary of the map, not a text of the handbook
 	Hints       []template.HTML
@@ -246,9 +250,28 @@ func markersOf(n *blueprint.Node) string {
 		m = append(m, "M")
 	}
 	if n.Recommended {
-		m = append(m, "recommended")
+		m = append(m, "▶")
 	}
-	return strings.Join(m, ", ")
+	return markerText(m)
+}
+
+// markerText says what the markers of an exercise mean.
+func markerText(markers []string) string {
+	var out []string
+	for _, m := range markers {
+		switch strings.TrimSpace(m) {
+		case "":
+		case "M":
+			out = append(out, "M (mathematical)")
+		case "HM":
+			out = append(out, "HM (needs higher mathematics)")
+		case "▶":
+			out = append(out, "recommended")
+		default:
+			out = append(out, strings.TrimSpace(m))
+		}
+	}
+	return strings.Join(out, ", ")
 }
 
 // RatingValue is the number part of a rating, or 100 for an exercise with no rating, so that it sorts last.
@@ -263,8 +286,13 @@ func RatingValue(r string) int {
 
 // leanFiles returns the links to the problem file and the solution file of an exercise in taocp-lean.
 func (b *builder) leanFiles(n *blueprint.Node) []LeanFile {
+	type named struct{ role, name string }
+	list := []named{{"Problem", n.Lean.Problem}, {"Solution", n.Lean.Solution}}
+	for _, p := range n.Parts {
+		list = append(list, named{"Problem (" + p.Letter + ")", p.Lean.Problem}, named{"Solution (" + p.Letter + ")", p.Lean.Solution})
+	}
 	var out []LeanFile
-	for _, l := range []struct{ role, name string }{{"Problem", n.Lean.Problem}, {"Solution", n.Lean.Solution}} {
+	for _, l := range list {
 		if l.name == "" || b.proj.Lean == nil {
 			continue
 		}
@@ -295,7 +323,15 @@ func (b *builder) exerciseViews() error {
 	for _, list := range bySection {
 		for i, n := range list {
 			d := &ExData{Node: n, Ref: n.Ref, SectionName: SectionTitle(n.Section), SectionURL: SectionURL(n.Section),
-				Rating: n.Rating, Kind: n.ExKind, State: leanState(n.Status), Markers: markersOf(n), Files: b.leanFiles(n)}
+				Rating: n.Rating, State: leanState(n.Status), Sentence: leanSentence(n.Status), Markers: markersOf(n), Files: b.leanFiles(n)}
+			d.Kind, d.KindSource = b.kindOf(n)
+			d.KindText = KindText(d.Kind)
+			if d.Kind == "K9" && n.Status != blueprint.Proved && n.Status != blueprint.ProvedNative {
+				d.Sentence += " The exercise is a research problem, so the project claims no proof."
+			}
+			if len(n.Parts) > 0 {
+				d.Sentence += " Lean states the parts one by one."
+			}
 			d.Chapter = b.hb.Chapter(n.Section)
 			if i > 0 {
 				l := b.exLink(list[i-1])
@@ -358,6 +394,7 @@ func (b *builder) exLink(n *blueprint.Node) NodeLink {
 	l := b.nodeLink(n.Tag)
 	l.URL = ExURL(n)
 	l.Written = b.solutions[n.Ref] != nil
+	l.ExKind, _ = b.kindOf(n)
 	return l
 }
 

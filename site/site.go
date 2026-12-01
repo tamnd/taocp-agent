@@ -57,6 +57,7 @@ type Options struct {
 
 	Handbook string // a clone of tamnd/taocp-handbook, or "" for a site with no handbook pages
 	Releases string // the JSON of the latest release of the handbook (gh release view --json), or ""
+	Lean     string // a clone of tamnd/taocp-lean, or ""; the build reads the Kind line of each problem file
 }
 
 // MenuItem is an entry of the main menu. Question is the question that the section answers.
@@ -287,6 +288,7 @@ type builder struct {
 	hb        *HandbookData
 	sections  map[string]bool // the sections that have a page
 	solutions map[string]*Written
+	kinds     map[string]string // the Kind line of each problem file of taocp-lean, by file
 }
 
 // Result tells what Build wrote.
@@ -675,7 +677,12 @@ func (b *builder) nodeViews() error {
 				return fmt.Errorf("site: %s: %w", n.File, err)
 			}
 		}
-		for _, l := range []struct{ role, name string }{{"Problem", n.Lean.Problem}, {"Answer", n.Lean.Answer}, {"Solution", n.Lean.Solution}, {"Negation", n.Lean.Negation}} {
+		type named struct{ role, name string }
+		list := []named{{"Problem", n.Lean.Problem}, {"Answer", n.Lean.Answer}, {"Solution", n.Lean.Solution}, {"Negation", n.Lean.Negation}}
+		for _, p := range n.Parts {
+			list = append(list, named{"Problem (" + p.Letter + ")", p.Lean.Problem}, named{"Answer (" + p.Letter + ")", p.Lean.Answer}, named{"Solution (" + p.Letter + ")", p.Lean.Solution})
+		}
+		for _, l := range list {
 			if l.name == "" {
 				continue
 			}

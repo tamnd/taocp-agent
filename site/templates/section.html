@@ -6,6 +6,7 @@
   <h1>{{.Title}}</h1>
   <p class="lead">{{num $s.Progress.Nodes}} nodes, {{num $s.Progress.Exercises}} of them exercises. The page gives the reference, the rating and the status of each node. Read the text of each item in your copy of the book.</p>
 </header>
+{{with $s.Chapter}}<p class="chapter-link">Companion chapter in the handbook: <a href="{{.URL}}">{{.Title}}</a>{{if .Draft}} <span class="sub">draft</span>{{end}}.</p>{{end}}
 {{with $s.Text}}<h2>The text</h2>
 <table class="map">
   <thead><tr><th scope="col">Status</th><th scope="col">Item</th><th scope="col">Kind</th></tr></thead>
@@ -15,10 +16,11 @@
   </tbody>
 </table>{{end}}
 {{with $s.Exercises}}<h2>The exercises</h2>
+<p class="progress-line">{{num $s.Study.Total}} exercises: {{num $s.Study.Written}} with a written solution, {{num $s.Study.Stated}} stated in Lean, {{num $s.Study.Proved}} proved in Lean.</p>
 <table class="map">
-  <thead><tr><th scope="col">Status</th><th scope="col">Exercise</th><th scope="col">Rating</th><th scope="col">Kind</th></tr></thead>
+  <thead><tr><th scope="col">Exercise</th><th scope="col">Rating</th><th scope="col">Kind</th><th scope="col">Lean</th><th scope="col">Solution</th></tr></thead>
   <tbody>
-  {{range .}}<tr><td><span class="mark {{mark .Status}}">{{.Status}}</span></td><td><a href="{{.URL}}">{{.Ref}}</a>{{if .Recommended}} <span class="sub" title="recommended">recommended</span>{{end}}</td><td>{{.Rating}}</td><td>{{.ExKind}}</td></tr>
+  {{range .}}<tr><td><a href="{{.URL}}">{{.Ref}}</a>{{if .Recommended}} <span class="sub" title="recommended">recommended</span>{{end}}</td><td>{{.Rating}}</td><td>{{.ExKind}}</td><td><span class="mark {{mark .Status}}">{{state .Status}}</span></td><td>{{if .Written}}written{{else}}not yet{{end}}</td></tr>
   {{end}}
   </tbody>
 </table>{{end}}

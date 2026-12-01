@@ -8,6 +8,7 @@ import (
 )
 
 // FS holds the prompt files of the roles.
+//
 //go:embed *.md
 var FS embed.FS
 

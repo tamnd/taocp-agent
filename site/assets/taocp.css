@@ -73,3 +73,21 @@ ul.nodes li { margin: 0.35rem 0; line-height: 1.4; }
 ul.nodes code { background: none; padding: 0; font-size: 0.8rem; }
 .statement { background: var(--surface); padding: 0.9rem 1.1rem; margin: 1rem 0 1.5rem; }
 .eyebrow code { background: none; padding: 0; }
+
+/* The handbook, the exercise pages and the study path. */
+.draft { border: 1px solid var(--surface-2); border-left: 4px solid hsl(35 80% 50%); background: var(--surface); padding: 0.5rem 0.9rem; margin: 1rem 0; font-size: 0.92rem; }
+details.hint, details.solution { background: var(--surface); padding: 0.6rem 1rem; margin: 0.5rem 0; }
+details.hint[open] > summary, details.solution[open] > summary { margin-bottom: 0.6rem; }
+.pager { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; justify-content: space-between; margin: 2.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--surface-2); }
+.chapters { padding-left: 1.4rem; }
+.chapters li { margin: 0.25rem 0; }
+.volume { margin: 2rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--surface-2); }
+.downloads .button { margin-right: 0.3rem; }
+details.toc { margin: 1rem 0; }
+details.toc ol { columns: 2; padding-left: 1.4rem; }
+.path { list-style: none; padding: 0; }
+.path > li { margin: 0.5rem 0; }
+.path details > summary { padding: 0.4rem 0; }
+.progress-line, .exercise-line { font-size: 1rem; }
+.handbook table { border-collapse: collapse; margin: 1rem 0; display: block; overflow-x: auto; }
+.handbook th, .handbook td { border-bottom: 1px solid var(--surface-2); padding: 0.35rem 0.7rem 0.35rem 0; text-align: left; vertical-align: top; }

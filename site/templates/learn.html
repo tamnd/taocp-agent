@@ -1,0 +1,29 @@
+{{define "learn"}}{{$l := .Learn}}
+<article class="node">
+{{template "trail" .}}
+{{template "head" .}}
+<div class="prose">
+{{.Body}}
+</div>
+<h2>The study path</h2>
+<p>Follow the steps in order. Step 1 and step 2 are the prerequisites. Then read each section of TAOCP with its companion chapter, and work its exercises from the lowest rating to the highest.</p>
+<p class="progress-line"><strong>All exercises:</strong> {{num $l.Count.Total}} in the map, {{num $l.Count.Written}} with a written solution ({{percent $l.Count.Written $l.Count.Total}}), {{num $l.Count.Stated}} stated in Lean ({{percent $l.Count.Stated $l.Count.Total}}), {{num $l.Count.Proved}} proved in Lean ({{percent $l.Count.Proved $l.Count.Total}}).</p>
+<ol class="path">
+  <li><h3>Step 1 and 2. The prerequisites</h3>
+  <ul>{{range $l.Foundation}}<li><a href="{{.URL}}">{{.Label}}. {{.Title}}</a>: {{.Subtitle}}.</li>
+  {{end}}</ul></li>
+  {{range $l.Steps}}<li>
+    <details>
+    <summary>Volume {{.Volume}}, {{.Heading}} {{if .Count.Total}}<span class="sub">{{num .Count.Total}} exercises, {{num .Count.Written}} written, {{num .Count.Stated}} stated, {{num .Count.Proved}} proved</span>{{end}}</summary>
+    <p>{{with .Chapter}}Read <a href="{{.URL}}">the companion chapter</a>. {{end}}{{if .URL}}<a href="{{.URL}}">The section page</a> lists the items of the book.{{end}}</p>
+    {{if .Exercises}}<table class="map">
+      <thead><tr><th scope="col">Exercise</th><th scope="col">Rating</th><th scope="col">Lean</th><th scope="col">Solution</th></tr></thead>
+      <tbody>{{range .Exercises}}<tr><td><a href="{{.URL}}">{{.Ref}}</a></td><td>{{.Rating}}</td><td><span class="mark {{mark .Status}}">{{state .Status}}</span></td><td>{{if .Written}}written{{else}}not yet{{end}}</td></tr>
+      {{end}}</tbody>
+    </table>{{end}}
+    </details></li>
+  {{end}}
+</ol>
+{{template "foot" .}}
+</article>
+{{end}}

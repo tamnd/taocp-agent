@@ -1,0 +1,55 @@
+{{define "exercise"}}{{$e := .Ex}}{{$n := $e.Node}}
+<article class="node">
+{{template "trail" .}}
+<div class="with-side">
+<div class="main-col">
+<header class="node-head">
+  <p class="eyebrow">Exercise · Volume {{$n.Volume}} · {{$n.Ref}}</p>
+  <h1>Exercise {{$n.Ref}}</h1>
+  <p><span class="mark {{mark $n.Status}}" title="{{$n.Why}}">{{$e.State}}</span> <span class="muted small">in Lean</span>{{if $e.Written}} <span class="mark yes">solution written</span>{{else}} <span class="mark">solution not written yet</span>{{end}}</p>
+</header>
+<table class="checks facts">
+  <tbody>
+  <tr><th scope="row">Rating</th><td>{{if $e.Rating}}{{$e.Rating}}{{else}}not read yet{{end}}</td></tr>
+  {{with $e.Markers}}<tr><th scope="row">Markers</th><td>{{.}}</td></tr>{{end}}
+  <tr><th scope="row">Kind</th><td>{{if $e.Kind}}{{$e.Kind}}{{else}}not accepted yet{{end}}</td></tr>
+  <tr><th scope="row">Section</th><td><a href="{{$e.SectionURL}}">{{$e.SectionName}}</a> of Volume {{$n.Volume}}{{with $e.Chapter}}. Companion chapter: <a href="{{.URL}}">{{.Title}}</a>{{end}}</td></tr>
+  </tbody>
+</table>
+
+<h2>The task</h2>
+{{if $e.Task}}<div class="prose statement">{{$e.Task}}</div>
+<p class="muted small">{{if $e.TaskIsBrief}}This is the short note of the map, in the words of the project. {{end}}The exact wording is in your copy of the book.</p>
+{{else}}<p>Read the exercise in your copy of the book, Section {{$n.Section}}, number {{$n.Number}}{{$n.Letter}}.</p>{{end}}
+
+{{if $e.Written}}
+{{if $e.Hints}}<h2>Hints</h2>
+<p class="muted small">Open one hint at a time. Try the exercise again after each.</p>
+{{range $i, $h := $e.Hints}}<details class="hint"><summary>Hint {{inc $i}}</summary><div class="prose">{{$h}}</div></details>
+{{end}}{{end}}
+{{if $e.Solution}}<h2>Solution</h2>
+<details class="solution"><summary>Show the solution</summary><div class="prose">{{$e.Solution}}</div></details>{{end}}
+{{with $e.Check}}<h2>Check</h2><div class="prose">{{.}}</div>{{end}}
+{{with $e.Remarks}}<h2>Remarks</h2><div class="prose">{{.}}</div>{{end}}
+{{if ne $e.DocStatus "reviewed"}}<p class="draft">This solution is {{if $e.DocStatus}}{{$e.DocStatus}}{{else}}a draft{{end}}, and a person has not reviewed it yet. <a href="{{$e.DocURL}}">The source</a>.</p>{{end}}
+{{else}}
+<h2>Solution</h2>
+<p>Solution not written yet. The Solutions volume has no file for this exercise. Work it on paper, and use the Lean status below to see whether a machine checked an answer.</p>
+{{end}}
+
+<h2>In Lean</h2>
+<p><span class="mark {{mark $n.Status}}">{{$e.State}}</span> {{sentence $n.Status}}</p>
+{{with $e.Files}}<ul class="nodes">{{range .}}<li>{{.Role}}: <a href="{{.URL}}"><code>{{.Name}}</code></a> <span class="sub">axioms: {{.Axioms}}</span></li>
+{{end}}</ul>{{end}}
+<p class="muted small">The status is computed from the Lean build. <a href="{{url (printf "node/%s/" $n.Tag)}}">The node of the map</a>.</p>
+
+<nav class="pager" aria-label="Exercises of the section">
+  {{with $e.Prev}}<a rel="prev" href="{{.URL}}">Previous: {{.Ref}}</a>{{end}}
+  <a href="{{$e.SectionURL}}">All exercises of the section</a>
+  {{with $e.Next}}<a rel="next" href="{{.URL}}">Next: {{.Ref}}</a>{{end}}
+</nav>
+<p class="page-foot">Something is wrong? <a href="{{$.Site.ContentRepo}}/issues/new">Report it</a>.</p>
+</div>
+</div>
+</article>
+{{end}}

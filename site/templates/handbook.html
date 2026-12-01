@@ -1,0 +1,75 @@
+{{define "handbook"}}
+<article class="node">
+{{template "trail" .}}
+{{template "head" .}}
+<div class="prose">
+{{.Body}}
+</div>
+{{with .HB}}
+{{if .Release}}<p>The downloads are from the release <a href="{{.Release.URL}}">{{.Release.Tag}}</a>{{with .Release.Date}} of {{.}}{{end}}. The pages here are built from the main branch of the <a href="{{$.Site.HandbookRep}}">handbook repository</a>, so they can be newer than the files.</p>
+{{else}}<p>No volume is released as a file yet. The pages here are built from the main branch of the <a href="{{$.Site.HandbookRep}}">handbook repository</a>.</p>{{end}}
+{{range .Volumes}}
+<section class="volume" id="{{.ID}}">
+  <h2><a href="{{.URL}}">Volume {{.Label}}. {{.Title}}</a></h2>
+  <p>{{.Subtitle}}.</p>
+  <p class="muted small">Level: {{.Level}}.{{with .Requires}} Needs {{join . ", "}}.{{end}}{{if .Words}} About {{num .Words}} words.{{end}}</p>
+  {{template "downloads" .}}
+  {{if .Chapters}}<details {{if lt (len .Chapters) 12}}open{{end}}><summary>{{len .Chapters}} chapters</summary>
+  <ol class="chapters">{{range .Chapters}}<li><a href="{{.URL}}">{{if .Section}}Section {{.Section}}. {{end}}{{.Title}}</a>{{if .Draft}} <span class="sub">draft</span>{{end}}</li>
+  {{end}}</ol></details>{{end}}
+  {{if .IsSolutions}}<p>{{if .Written}}{{num .Written}} solutions are written. Each is on the page of its exercise.{{else}}No solution is written yet. The exercise pages show the rating and the Lean status meanwhile.{{end}} <a href="{{.URL}}">The sections</a>.</p>{{end}}
+</section>
+{{end}}
+{{end}}
+{{template "foot" .}}
+</article>
+{{end}}
+
+{{define "downloads"}}{{if .Downloads}}<p class="downloads">Download: {{range .Downloads}}<a class="button" href="{{.URL}}">{{.Kind}}</a> <span class="sub">{{.SizeText}}</span> {{end}}</p>{{else}}<p class="muted small">No PDF or EPUB of this volume is in the latest release.</p>{{end}}{{end}}
+
+{{define "hvolume"}}{{$v := .HVolume}}
+<article class="node">
+{{template "trail" .}}
+<header class="node-head">
+  <p class="eyebrow">Handbook · {{$v.Level}}</p>
+  <h1>Volume {{$v.Label}}. {{$v.Title}}</h1>
+  <p class="lead">{{$v.Subtitle}}.</p>
+</header>
+{{template "downloads" $v}}
+{{with $v.Requires}}<p>This volume builds on {{join . ", "}}.</p>{{end}}
+{{if $v.IsSolutions}}
+<p>{{num $v.Written}} solutions are written. Each exercise has its own page with the hints folded, the solution behind a click and the Lean status.</p>
+<table class="map">
+  <thead><tr><th scope="col">Section</th><th scope="col">Exercises</th><th scope="col">Solutions written</th></tr></thead>
+  <tbody>{{range $v.Sections}}<tr><td><a href="{{.URL}}">{{.Section}}</a></td><td>{{num .Total}}</td><td>{{num .Written}}</td></tr>
+  {{end}}</tbody>
+</table>
+{{else}}
+<ol class="chapters">{{range $v.Chapters}}<li><a href="{{.URL}}">{{if .Section}}Section {{.Section}}. {{end}}{{.Title}}</a> <span class="sub">{{num .Words}} words{{if .Draft}}, draft{{end}}</span></li>
+{{end}}</ol>
+{{end}}
+<p class="page-foot"><a href="{{url "handbook/"}}">All volumes</a>. Something is wrong? <a href="{{$.Site.HandbookRep}}/issues/new">Report it</a>.</p>
+</article>
+{{end}}
+
+{{define "hchapter"}}{{$c := .HChapter}}
+<article class="node">
+{{template "trail" .}}
+<header class="node-head">
+  <p class="eyebrow">Volume {{$c.Volume.Label}} · {{$c.Volume.Title}}{{if $c.Section}} · TAOCP Section {{$c.Section}}{{end}}</p>
+  <h1>{{.Title}}</h1>
+</header>
+{{if $c.Draft}}<p class="draft"><strong>Draft.</strong> This chapter is written and checked by the tools of the project, and a person has not reviewed it yet. Read it with care.</p>{{end}}
+{{if $c.Section}}<p class="muted small">Read it next to Section {{$c.Section}} of the book.{{if $c.SectionPage}} <a href="{{sectionURL $c.Section}}">The nodes and the exercises of the section</a>.{{end}}</p>{{end}}
+{{if .Contents}}<details class="toc"><summary>Contents</summary><ol>{{range .Contents}}<li><a href="#{{.ID}}">{{.Text}}</a></li>
+{{end}}</ol></details>{{end}}
+<div class="prose handbook">
+{{.Body}}
+</div>
+<nav class="pager" aria-label="Chapters">
+  {{with $c.Prev}}<a rel="prev" href="{{.URL}}">Previous: {{.Title}}</a>{{end}}
+  {{with $c.Next}}<a rel="next" href="{{.URL}}">Next: {{.Title}}</a>{{end}}
+</nav>
+{{template "foot" .}}
+</article>
+{{end}}

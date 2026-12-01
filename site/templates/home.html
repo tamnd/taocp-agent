@@ -34,7 +34,8 @@
   {{range .Counts}}<li><span class="n">{{.N}}</span> <span class="mark {{mark .Status}}">{{.Status}}</span></li>
   {{end}}
 </ul>
-<p class="muted small">{{num .Nodes}} nodes in all. A status comes from the Lean build. A proof that uses sorry or a new axiom shows as stated, not proved.</p>
+{{with .Exercises}}<p class="exercise-line"><strong>Exercises:</strong> {{num .Total}} in the map. {{num .Stated}} are stated in Lean, {{num .Proved}} are proved in Lean, and the handbook has {{num .Written}} written solutions. <a href="/learn/">Start learning</a>.</p>{{end}}
+<p class="muted small">{{num .Nodes}} nodes in all. The status unclassified means that the exercise has no Lean statement yet and that its kind is not accepted yet. The exercise count above is the one to read. A status comes from the Lean build. A proof that uses sorry or a new axiom shows as stated, not proved.</p>
 {{end}}
 
 {{define "checks"}}

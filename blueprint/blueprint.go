@@ -141,6 +141,7 @@ type Node struct {
 	Notes       string            `yaml:"notes,omitempty" json:"notes,omitempty"`
 
 	File   string   `yaml:"-" json:"-"`
+	named  bool     // the Lean names come from the layout of taocp-lean, not from the file of the node
 	Status string   `yaml:"-" json:"status"`
 	Why    string   `yaml:"-" json:"why,omitempty"` // the reason for the status
 	UsedBy []string `yaml:"-" json:"used_by,omitempty"`
@@ -277,6 +278,7 @@ func Load(root string) (*Project, error) {
 		p.Fidelity = p.FidelityOf.Nodes
 	}
 	SortNodes(p.Nodes)
+	p.nameLean()
 	for _, n := range p.Nodes {
 		if _, dup := p.byTag[n.Tag]; !dup {
 			p.byTag[n.Tag] = n
@@ -367,6 +369,64 @@ func sectionKey(s string) []int {
 	return out
 }
 
+// IsExercise reports whether the node is an exercise or a part of an exercise.
+func (n *Node) IsExercise() bool { return n.Kind == "exercise" || n.Kind == "exercise-part" }
+
+// LeanModule returns the Lean namespace of the exercises of a section, for example S1_2_6 for the section 1.2.6, and "" when the section has no such name.
+func LeanModule(section string) string {
+	if section == "" || section == "MPR" || strings.HasSuffix(section, "-NE") {
+		return ""
+	}
+	return "S" + strings.ReplaceAll(section, ".", "_")
+}
+
+// ExerciseLean returns the Lean names that the layout of taocp-lean gives to an exercise: the statement in TAOCP/Problems/S1_2_6/Ex42.lean is TAOCP.S1_2_6.Ex42.statement, and the proof in TAOCP/Solutions/S1_2_6/Ex42.lean is TAOCP.S1_2_6.Ex42.solved. It returns empty names for a node that is not an exercise with a number.
+func ExerciseLean(n *Node) Lean {
+	mod := LeanModule(n.Section)
+	if l := EquationLean(n); l.Problem != "" {
+		return l
+	}
+	if !n.IsExercise() || mod == "" || n.Number <= 0 || n.Letter != "" {
+		return Lean{}
+	}
+	base := fmt.Sprintf("TAOCP.%s.Ex%d.", mod, n.Number)
+	return Lean{Problem: base + "statement", Answer: base + "answer", Solution: base + "solved"}
+}
+
+var equationRE = regexp.MustCompile(`^[0-9.]+-\(([0-9]+)\)$`)
+
+// EquationLean returns the Lean name that the layout of taocp-lean gives to a numbered equation: the equation (3) of Section 1.2.6 is the theorem TAOCP.S1_2_6.eq3. The statement and its proof are the same theorem.
+func EquationLean(n *Node) Lean {
+	m := equationRE.FindStringSubmatch(n.Ref)
+	mod := LeanModule(n.Section)
+	if n.Kind != "equation" || m == nil || mod == "" {
+		return Lean{}
+	}
+	name := "TAOCP." + mod + ".eq" + m[1]
+	return Lean{Problem: name, Solution: name}
+}
+
+// nameLean gives each exercise that names no Lean declaration the names of the layout of taocp-lean, when the record of the build has them. A name that the node writes is never changed.
+func (p *Project) nameLean() {
+	for _, n := range p.Nodes {
+		if n.Lean != (Lean{}) {
+			continue
+		}
+		l := ExerciseLean(n)
+		if _, ok := p.decl(l.Problem); !ok {
+			continue
+		}
+		if _, ok := p.decl(l.Answer); !ok {
+			l.Answer = ""
+		}
+		if d, ok := p.decl(l.Solution); !ok || (n.Kind == "equation" && d.Kind != "theorem") {
+			l.Solution = ""
+		}
+		n.Lean = l
+		n.named = true
+	}
+}
+
 // link fills the used-by lists.
 func (p *Project) link() {
 	for _, n := range p.Nodes {
@@ -401,7 +461,8 @@ func (p *Project) status() {
 			}
 		}
 		n.Status, n.Why = p.own(n)
-		if n.Status == Proved || n.Status == ProvedNative {
+		// A node whose Lean names come from the layout of taocp-lean has no list of hypotheses. The nodes that it uses come from the extraction of the book, and the kernel checks its proof on its own, so it is not downgraded when an item that it names is not proved yet.
+		if (n.Status == Proved || n.Status == ProvedNative) && !n.named {
 			for _, u := range n.Uses {
 				m := p.byTag[u]
 				if m == nil {

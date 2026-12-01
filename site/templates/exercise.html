@@ -12,7 +12,7 @@
   <tbody>
   <tr><th scope="row">Rating</th><td>{{if $e.Rating}}{{$e.Rating}}{{else}}not read yet{{end}}</td></tr>
   {{with $e.Markers}}<tr><th scope="row">Markers</th><td>{{.}}</td></tr>{{end}}
-  <tr><th scope="row">Kind</th><td>{{if $e.Kind}}{{$e.Kind}}{{else}}not accepted yet{{end}}</td></tr>
+  <tr><th scope="row">Kind</th><td>{{if $e.Kind}}{{$e.KindText}} <span class="sub">{{$e.KindSource}}</span>{{else}}not classified yet{{end}}</td></tr>
   <tr><th scope="row">Section</th><td><a href="{{$e.SectionURL}}">{{$e.SectionName}}</a> of Volume {{$n.Volume}}{{with $e.Chapter}}. Companion chapter: <a href="{{.URL}}">{{.Title}}</a>{{end}}</td></tr>
   </tbody>
 </table>
@@ -38,7 +38,7 @@
 {{end}}
 
 <h2>In Lean</h2>
-<p><span class="mark {{mark $n.Status}}">{{$e.State}}</span> {{sentence $n.Status}}</p>
+<p><span class="mark {{mark $n.Status}}">{{$e.State}}</span> {{$e.Sentence}}</p>
 {{with $e.Files}}<ul class="nodes">{{range .}}<li>{{.Role}}: <a href="{{.URL}}"><code>{{.Name}}</code></a> <span class="sub">axioms: {{.Axioms}}</span></li>
 {{end}}</ul>{{end}}
 <p class="muted small">The status is computed from the Lean build. <a href="{{url (printf "node/%s/" $n.Tag)}}">The node of the map</a>.</p>

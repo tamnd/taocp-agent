@@ -24,7 +24,7 @@ const leanRecord = `{"repository": "https://github.com/tamnd/taocp-lean", "commi
   "TAOCP.S1_2_1.Ex1.solved": {"kind": "theorem", "file": "TAOCP/Solutions/S1_2_1/Ex1.lean", "line": 13, "axioms": ["propext"]}
 }}`
 
-const solution = "---\nref: 1.2.1-1\nstatus: drafted\nmarkers: [M]\nhints: 2\n---\n## Exercise 1.2.1-1\n\n### The task\n\nAdd the first $n$ odd numbers.\n\n### Hints\n\n1. Draw the squares.\n2. Use induction.\n\n### Solution\n\nThe sum is $n^2$ by induction.\n\n### Check\n\nTake $n=3$.\n\n### Lean\n\nCopied.\n\n### Remarks\n\nNone.\n"
+const solution = "---\nref: 1.2.1-1\nstatus: drafted\nmarkers: [M, ▶]\nexkind: K3\nhints: 2\n---\n## Exercise 1.2.1-1\n\n### The task\n\nAdd the first $n$ odd numbers.\n\n### Hints\n\n1. Draw the squares.\n2. Use induction.\n\n### Solution\n\nThe sum is $n^2$ by induction.\n\n### Check\n\nTake $n=3$.\n\n### Lean\n\nCopied.\n\n### Remarks\n\nNone.\n"
 
 // handbookClone makes a small clone of the handbook, with one companion chapter and one solution.
 func handbookClone(t *testing.T) string {
@@ -36,6 +36,14 @@ func handbookClone(t *testing.T) string {
 	put(t, root, "content/p0-guide/01-start/intro.md", "# Start\n\nText.\n")
 	put(t, root, "content/x1-solutions-vol1/volume.yaml", "number: X1\ntitle: Solutions to Volume 1\nsubtitle: Hints and solutions\nlevel: core\nrequires: [C1]\n")
 	put(t, root, "content/x1-solutions-vol1/s1_2_1/1.md", solution)
+	put(t, root, "content/x1-solutions-vol1/s1_2_1/2.md", "---\nref: 1.2.1-2\nstatus: drafted\nexkind: K3\n---\n### Solution\n\nIt is 4.\n")
+	return root
+}
+
+// leanClone makes a small clone of taocp-lean with the problem file of 1.2.1-1.
+func leanClone(t *testing.T) string {
+	root := t.TempDir()
+	put(t, root, "TAOCP/Problems/S1_2_1/Ex1.lean", "/-!\n# Exercise 1.2.1-1 [10]\n\nAdd.\n\nKind: K1.\n-/\n")
 	return root
 }
 
@@ -54,7 +62,7 @@ func TestExercisePages(t *testing.T) {
 	put(t, root, "blueprint/nodes/TA00000002.yaml", "tag: TA00000002\nref: \"1.2.1-1\"\nkind: exercise\ntitle: Exercise 1.2.1-1\nvolume: 1\nsection: \"1.2.1\"\nnumber: 1\nrating: \"10\"\nuses: [TA00000001]\n")
 	put(t, root, "blueprint/nodes/TA00000005.yaml", "tag: TA00000005\nref: \"1.2.1-2\"\nkind: exercise\ntitle: Exercise 1.2.1-2\nvolume: 1\nsection: \"1.2.1\"\nnumber: 2\nrating: M30\nsummary: Show a sum.\n")
 	out := filepath.Join(t.TempDir(), "public")
-	if _, err := Build(context.Background(), Options{Content: root, Out: out, Handbook: handbookClone(t), Releases: releaseJSON(t)}); err != nil {
+	if _, err := Build(context.Background(), Options{Content: root, Out: out, Handbook: handbookClone(t), Releases: releaseJSON(t), Lean: leanClone(t)}); err != nil {
 		t.Fatal(err)
 	}
 	read := func(name string) string {
@@ -71,13 +79,14 @@ func TestExercisePages(t *testing.T) {
 			"Exercise 1.2.1-1", "proved", "<details class=\"hint\"><summary>Hint 1</summary>", "Hint 2", "<details class=\"solution\">",
 			"The sum is", "Take", "Remarks", "TAOCP/Problems/S1_2_1/Ex1.lean#L18", "TAOCP/Solutions/S1_2_1/Ex1.lean#L13",
 			`href="/ex/1.2.1/2/"`, `href="/book/1.2.1/"`, `href="/handbook/c1/s1_2_1-mathematical-induction/"`, "<math", "solution written",
+			"K1, prove: show that a stated fact is true", "from the Lean problem file", "M (mathematical), recommended",
 		},
-		"ex/1.2.1/2/index.html": {"Solution not written yet", "not stated yet", "Show a sum.", `href="/ex/1.2.1/1/"`, "M30"},
-		"book/1.2.1/index.html": {`href="/ex/1.2.1/2/"`, "Companion chapter", "1 with a written solution", "1 stated in Lean"},
+		"ex/1.2.1/2/index.html": {"not stated yet", "Show a sum.", `href="/ex/1.2.1/1/"`, "M30", "K3, find a value", "from the written solution"},
+		"book/1.2.1/index.html": {`href="/ex/1.2.1/2/"`, "Companion chapter", "2 with a written solution", "1 stated in Lean"},
 		"index.html":            {"Exercises:", "1 are stated"},
 		"handbook/index.html":   {"Volume C1. Basic concepts", "A companion to Chapter 1", "c1.pdf", "c1.epub", "v0.0.6", "No PDF or EPUB of this volume", "Mathematical induction"},
 		"handbook/c1/s1_2_1-mathematical-induction/index.html": {"Draft", `href="/node/TA00000001/"`, "<math", "status: not stated yet"},
-		"handbook/x1/index.html":                               {"1 solutions are written", `href="/book/1.2.1/"`},
+		"handbook/x1/index.html":                               {"2 solutions are written", `href="/book/1.2.1/"`},
 		"learn/index.html":                                     {"The study path", "Mathematical induction", `href="/ex/1.2.1/1/"`, "Guide"},
 	} {
 		got := read(name)
@@ -87,11 +96,31 @@ func TestExercisePages(t *testing.T) {
 			}
 		}
 	}
-	if strings.Contains(read("ex/1.2.1/2/index.html"), "<details class=\"solution\"") {
-		t.Error("an exercise with no solution file shows a solution")
-	}
 	if r, err := Check(out); err != nil || !r.OK() {
 		t.Errorf("Check: %v %v", err, r)
+	}
+}
+
+// TestCheckFindsActiveHTML checks that a script or an event handler that comes from the content fails the check.
+func TestCheckFindsActiveHTML(t *testing.T) {
+	root := content(t)
+	hb := handbookClone(t)
+	put(t, hb, "content/x1-solutions-vol1/s1_2_1/1.md", solution+"\n<img src=x onerror=\"alert(1)\">\n\n<script>alert(2)</script>\n")
+	out := filepath.Join(t.TempDir(), "public")
+	if _, err := Build(context.Background(), Options{Content: root, Out: out, Handbook: hb}); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Check(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var script, handler bool
+	for _, p := range r.Problems {
+		script = script || strings.Contains(p, "script tag")
+		handler = handler || strings.Contains(p, "active HTML")
+	}
+	if !script || !handler {
+		t.Errorf("the check misses the active HTML: %v", r.Problems)
 	}
 }
 

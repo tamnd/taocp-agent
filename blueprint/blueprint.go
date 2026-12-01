@@ -142,9 +142,16 @@ type Node struct {
 
 	File   string   `yaml:"-" json:"-"`
 	named  bool     // the Lean names come from the layout of taocp-lean, not from the file of the node
+	Parts  []Part   `yaml:"-" json:"lean_parts,omitempty"` // the Lean names of the parts, for an exercise that Lean states part by part
 	Status string   `yaml:"-" json:"status"`
 	Why    string   `yaml:"-" json:"why,omitempty"` // the reason for the status
 	UsedBy []string `yaml:"-" json:"used_by,omitempty"`
+}
+
+// Part is a part of an exercise that Lean states on its own, such as part (b) of 1.2.6-10.
+type Part struct {
+	Letter string `json:"letter"`
+	Lean   Lean   `json:"lean"`
 }
 
 // HasFlag reports whether the node has the flag.
@@ -414,6 +421,10 @@ func (p *Project) nameLean() {
 		}
 		l := ExerciseLean(n)
 		if _, ok := p.decl(l.Problem); !ok {
+			if n.IsExercise() && l.Problem != "" {
+				n.Parts = p.partNames(strings.TrimSuffix(l.Problem, "statement"))
+				n.named = len(n.Parts) > 0
+			}
 			continue
 		}
 		if _, ok := p.decl(l.Answer); !ok {
@@ -425,6 +436,57 @@ func (p *Project) nameLean() {
 		n.Lean = l
 		n.named = true
 	}
+}
+
+// partNames returns the Lean names of the parts a, b, c, ... of an exercise whose whole statement is not in Lean: the statement of part (b) of 1.2.6-10 is TAOCP.S1_2_6.Ex10.b.statement. The base is TAOCP.S1_2_6.Ex10. with the dot.
+func (p *Project) partNames(base string) []Part {
+	var out []Part
+	for c := 'a'; c <= 'z'; c++ {
+		pre := base + string(c) + "."
+		if _, ok := p.decl(pre + "statement"); !ok {
+			continue
+		}
+		l := Lean{Problem: pre + "statement"}
+		if _, ok := p.decl(pre + "answer"); ok {
+			l.Answer = pre + "answer"
+		}
+		if _, ok := p.decl(pre + "solved"); ok {
+			l.Solution = pre + "solved"
+		}
+		out = append(out, Part{Letter: string(c), Lean: l})
+	}
+	return out
+}
+
+// partsStatus is the status of an exercise that Lean states part by part. It is proved when each part is proved, and stated otherwise.
+func (p *Project) partsStatus(n *Node) (string, string) {
+	native := false
+	for _, pt := range n.Parts {
+		d, ok := p.decl(pt.Lean.Solution)
+		switch {
+		case !ok:
+			return Stated, "each part is stated; part (" + pt.Letter + ") has no proof yet"
+		case d.Sorry():
+			return Stated, "each part is stated; the proof of part (" + pt.Letter + ") has a sorry"
+		case d.Clean():
+		case d.Native():
+			native = true
+		default:
+			return Stated, "each part is stated; the proof of part (" + pt.Letter + ") uses an axiom that is not standard"
+		}
+	}
+	if native {
+		return ProvedNative, "the proof of each part is in Lean, and one uses native computation"
+	}
+	return Proved, "the proof of each part (" + n.partLetters() + ") uses the standard axioms only"
+}
+
+func (n *Node) partLetters() string {
+	var l []string
+	for _, pt := range n.Parts {
+		l = append(l, pt.Letter)
+	}
+	return strings.Join(l, ", ")
 }
 
 // link fills the used-by lists.
@@ -494,6 +556,9 @@ func (p *Project) own(n *Node) (string, string) {
 	}
 	if n.Kind == "informal" || n.ExKind == "informal" {
 		return Informal, "the node has no formal content; two people accepted the reason"
+	}
+	if n.Lean.Problem == "" && len(n.Parts) > 0 {
+		return p.partsStatus(n)
 	}
 	st, ok := p.decl(n.Lean.Problem)
 	if !ok {

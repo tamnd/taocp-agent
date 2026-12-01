@@ -28,7 +28,17 @@ type Report struct {
 // OK reports whether the check found no problem.
 func (r *Report) OK() bool { return len(r.Problems) == 0 }
 
-var attrRE = regexp.MustCompile(`\s(?:href|src)="([^"]*)"`)
+var (
+	attrRE   = regexp.MustCompile(`\s(?:href|src)="([^"]*)"`)
+	activeRE = regexp.MustCompile(`(?i)<(?:iframe|object|embed|base)\b|<[a-z][^<>]*\son[a-z]+\s*=\s*["']|(?:href|src|action)\s*=\s*["']\s*javascript:`)
+)
+
+// ownActive are the scripts and the event handlers of the templates. Any other on a page comes from the content, and the check fails.
+var ownActive = []string{
+	` onsubmit="return false"`,
+	`<script>document.documentElement.dataset.theme = localStorage.getItem("m2-theme") || "";</script>`,
+	`<script defer src="/assets/site.js"></script>`,
+}
 
 // Check checks a built site in dir: the number and the size of the files, each link from a page to the site, and the math.
 func Check(dir string) (*Report, error) {
@@ -75,6 +85,16 @@ func Check(dir string) (*Report, error) {
 		text := string(data)
 		if strings.Contains(text, `class="tex-error"`) {
 			r.Problems = append(r.Problems, p+": a formula does not render")
+		}
+		rest := text
+		for _, own := range ownActive {
+			rest = strings.Replace(rest, own, "", 1)
+		}
+		if strings.Contains(strings.ToLower(rest), "<script") {
+			r.Problems = append(r.Problems, p+": a script tag that the layout does not have")
+		}
+		if m := activeRE.FindString(rest); m != "" {
+			r.Problems = append(r.Problems, fmt.Sprintf("%s: active HTML %q, which the content must not have", p, m))
 		}
 		for _, m := range attrRE.FindAllStringSubmatch(text, -1) {
 			if target, ok := internal(p, m[1]); ok && !exists(files, target) {

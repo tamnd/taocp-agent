@@ -49,8 +49,11 @@ type LearnData struct {
 
 // hasStatement reports whether the record of the Lean build has the statement of the node.
 func (b *builder) hasStatement(n *blueprint.Node) bool {
-	if b.proj.Lean == nil || n.Lean.Problem == "" {
+	if b.proj.Lean == nil {
 		return false
+	}
+	if n.Lean.Problem == "" {
+		return len(n.Parts) > 0
 	}
 	_, ok := b.proj.Lean.Decls[n.Lean.Problem]
 	return ok

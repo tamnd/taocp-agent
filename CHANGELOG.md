@@ -4,6 +4,8 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ## Unreleased
 
+## v0.0.11 - 2026-12-01
+
 ## v0.0.10 - 2026-12-01
 
 - The notes on the exercises of a volume show as "Notes" in tables, links and breadcrumbs, and as "The notes on the exercises of Volume N" in sentences, in place of the raw label `V2-NE`; the place of a node and the exercise pages name the section in full.

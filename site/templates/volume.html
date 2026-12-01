@@ -5,7 +5,7 @@
 {{if not .Volume.Sections}}<p>The map has no node of this volume yet.</p>{{else}}<table class="map">
   <thead><tr><th scope="col">Section</th>{{template "progresshead"}}<th scope="col" title="exercises with a solution in the handbook">Written</th><th scope="col">Study</th></tr></thead>
   <tbody>
-  {{range .Volume.Sections}}<tr><td><a href="{{.URL}}">{{.Section}}</a></td>{{template "progress" .Progress}}<td>{{num .Study.Written}}</td><td>{{with .StudyURL}}<a href="{{.}}">study</a>{{else}}<span class="muted">none</span>{{end}}</td></tr>
+  {{range .Volume.Sections}}<tr><td><a href="{{.URL}}">{{label .Section}}</a></td>{{template "progress" .Progress}}<td>{{num .Study.Written}}</td><td>{{with .StudyURL}}<a href="{{.}}">study</a>{{else}}<span class="muted">none</span>{{end}}</td></tr>
   {{end}}
   </tbody>
 </table>{{end}}

@@ -371,7 +371,7 @@ func (b *builder) exerciseViews() error {
 			b.add(&view{
 				Path: strings.TrimPrefix(ExURL(n), "/"), Section: "book", tmpl: "exercise", Ex: d,
 				Title: "Exercise " + n.Ref, Description: desc,
-				Trail: append(home(), Crumb{Text: "Book", URL: "/book/"}, Crumb{Text: n.Section, URL: SectionURL(n.Section)}, Crumb{Text: "Exercise " + strconv.Itoa(n.Number) + n.Letter, Current: true}),
+				Trail: append(home(), Crumb{Text: "Book", URL: "/book/"}, Crumb{Text: SectionLabel(n.Section), URL: SectionURL(n.Section)}, Crumb{Text: "Exercise " + strconv.Itoa(n.Number) + n.Letter, Current: true}),
 			})
 		}
 	}

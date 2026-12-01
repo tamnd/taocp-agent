@@ -364,6 +364,8 @@ func Build(ctx context.Context, opt Options) (*Result, error) {
 		"learnURL":   LearnURL,
 		"kindText":   KindText,
 		"lower":      strings.ToLower,
+		"label":      SectionLabel,
+		"title":      SectionTitle,
 	}).ParseFS(templateFS, "templates/*.html")
 	if err != nil {
 		return nil, fmt.Errorf("site: templates: %w", err)
@@ -664,7 +666,7 @@ func (b *builder) bookViews() {
 				Path: strings.TrimPrefix(sd.URL, "/"), Section: "book", tmpl: "section", BookSection: sd,
 				Title:       SectionTitle(sd.Section),
 				Description: fmt.Sprintf("%s of Volume %s of The Art of Computer Programming: %d nodes, %d of them exercises, with the status of each.", SectionTitle(sd.Section), sd.Volume, sd.Progress.Nodes, sd.Progress.Exercises),
-				Trail:       append(home(), Crumb{Text: "Book", URL: "/book/"}, Crumb{Text: "Volume " + sd.Volume, URL: VolumeURL(sd.Volume)}, Crumb{Text: sd.Section, Current: true}),
+				Trail:       append(home(), Crumb{Text: "Book", URL: "/book/"}, Crumb{Text: "Volume " + sd.Volume, URL: VolumeURL(sd.Volume)}, Crumb{Text: SectionLabel(sd.Section), Current: true}),
 			})
 		}
 	}
@@ -681,6 +683,15 @@ func SectionTitle(section string) string {
 		return "Chapter " + section
 	}
 	return "Section " + section
+}
+
+// SectionLabel is the short name of a section in tables and links: the
+// section number, or "Notes" for the notes on the exercises of a volume.
+func SectionLabel(section string) string {
+	if strings.HasSuffix(section, "-NE") {
+		return "Notes"
+	}
+	return section
 }
 
 func (b *builder) nodeViews() error {
@@ -745,7 +756,7 @@ func (b *builder) nodeViews() error {
 			Path: strings.TrimPrefix(NodeURL(n.Tag), "/"), Title: n.Title, Section: "map", tmpl: "node", Node: d,
 			Description: desc,
 			SourceURL:   ContentRepo + "/blob/main/" + n.File,
-			Trail:       append(home(), Crumb{Text: "Book", URL: "/book/"}, Crumb{Text: n.Section, URL: SectionURL(n.Section)}, Crumb{Text: n.Ref, Current: true}),
+			Trail:       append(home(), Crumb{Text: "Book", URL: "/book/"}, Crumb{Text: SectionLabel(n.Section), URL: SectionURL(n.Section)}, Crumb{Text: n.Ref, Current: true}),
 			markdown:    n.Summary,
 		})
 	}

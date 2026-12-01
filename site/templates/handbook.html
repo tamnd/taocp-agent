@@ -41,7 +41,7 @@
 <p>{{num $v.Count.Written}} of the {{num $v.Count.Total}} exercises of the map have a written solution, and {{num $v.Count.Checked}} of these are checked. Each exercise has its own page with the hints folded, the solution behind a click and the Lean status. A section links to its study page, with the exercises from the lowest rating to the highest.</p>
 <table class="map">
   <thead><tr><th scope="col">Section</th><th scope="col">Companion chapter</th><th scope="col">Exercises</th><th scope="col">Written</th><th scope="col">Checked</th><th scope="col">Stated in Lean</th><th scope="col">Proved in Lean</th></tr></thead>
-  <tbody>{{range $v.Sections}}<tr><td><a href="{{.URL}}">{{.Section}}</a></td><td>{{with .Chapter}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<span class="muted">not written yet</span>{{end}}</td><td>{{num .Count.Total}}</td><td>{{num .Count.Written}}</td><td>{{num .Count.Checked}}</td><td>{{num .Count.Stated}}</td><td>{{num .Count.Proved}}</td></tr>
+  <tbody>{{range $v.Sections}}<tr><td><a href="{{.URL}}">{{label .Section}}</a></td><td>{{with .Chapter}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<span class="muted">not written yet</span>{{end}}</td><td>{{num .Count.Total}}</td><td>{{num .Count.Written}}</td><td>{{num .Count.Checked}}</td><td>{{num .Count.Stated}}</td><td>{{num .Count.Proved}}</td></tr>
   {{end}}</tbody>
   <tfoot><tr><th scope="row">All</th><td></td><td>{{num $v.Count.Total}}</td><td>{{num $v.Count.Written}}</td><td>{{num $v.Count.Checked}}</td><td>{{num $v.Count.Stated}}</td><td>{{num $v.Count.Proved}}</td></tr></tfoot>
 </table>

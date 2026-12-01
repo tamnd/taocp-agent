@@ -362,7 +362,7 @@ func (b *builder) learnViews(front *view) error {
 			b.add(&view{
 				Path: strings.TrimPrefix(st.URL, "/"), Section: "learn", tmpl: "study", Study: st, HB: b.hb,
 				Title: "Study " + st.Heading, Description: desc,
-				Trail: append(home(), Crumb{Text: "Learn", URL: "/learn/"}, Crumb{Text: "Volume " + st.Volume, URL: "/learn/#vol" + strings.ToLower(st.Volume)}, Crumb{Text: st.Section, Current: true}),
+				Trail: append(home(), Crumb{Text: "Learn", URL: "/learn/"}, Crumb{Text: "Volume " + st.Volume, URL: "/learn/#vol" + strings.ToLower(st.Volume)}, Crumb{Text: SectionLabel(st.Section), Current: true}),
 			})
 		}
 	}

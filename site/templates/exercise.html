@@ -21,7 +21,7 @@
 <h2>The task</h2>
 {{if $e.Task}}<div class="prose statement">{{$e.Task}}</div>
 <p class="muted small">{{if $e.TaskIsBrief}}This is the short note of the map, in the words of the project. {{end}}The exact wording is in your copy of the book.</p>
-{{else}}<p>Read the exercise in your copy of the book, Section {{$n.Section}}, number {{$n.Number}}{{$n.Letter}}.</p>{{end}}
+{{else}}<p>Read the exercise in your copy of the book, {{title $n.Section}}, number {{$n.Number}}{{$n.Letter}}.</p>{{end}}
 
 {{if $e.Written}}
 {{if $e.Hints}}<h2>Hints</h2>
@@ -46,7 +46,7 @@
 
 <nav class="pager" aria-label="Exercises">
   {{with $e.Prev}}<a rel="prev" href="{{.URL}}">Previous: {{.Ref}}</a>{{end}}
-  <a href="{{$e.StudyURL}}">Back to Section {{$n.Section}}</a>
+  <a href="{{$e.StudyURL}}">Back to {{title $n.Section}}</a>
   {{with $e.Next}}<a rel="next" href="{{.URL}}">Next: {{.Ref}}</a>{{end}}
 </nav>
 <p class="page-foot">Something is wrong? <a href="{{$.Site.ContentRepo}}/issues/new">Report it</a>.</p>

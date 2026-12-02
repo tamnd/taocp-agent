@@ -4,6 +4,8 @@ All changes that a user can see are in this file. The format follows Keep a Chan
 
 ## Unreleased
 
+## v0.0.16 - 2026-12-03
+
 ## v0.0.15 - 2026-12-02
 
 ## v0.0.14 - 2026-12-02
